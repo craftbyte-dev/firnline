@@ -16,8 +16,10 @@ option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(cmake/Warnings.cmake)
 
 add_library(firnline_core
+  src/grain.cpp
   src/hardness.cpp
-  src/text.cpp)
+  src/text.cpp
+  src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
 target_include_directories(firnline_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(firnline_core PUBLIC cxx_std_20)
