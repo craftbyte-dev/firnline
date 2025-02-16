@@ -1,0 +1,78 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "firnline/layer.hpp"
+
+namespace firn {
+
+/// Reads an aspect as a compass point ("N", "NE", "WSW") or as degrees from 0 to 360, and
+/// returns degrees clockwise from north. Throws InputError otherwise.
+double parse_aspect(std::string_view s);
+
+/// The sixteen point compass name of an aspect in degrees.
+std::string_view compass_point(double degrees);
+
+/// Where and when a pit was dug.
+struct Site {
+    std::string name;
+    std::string date;
+    std::string observer;
+    std::optional<double> elevation;        ///< m above sea level
+    std::optional<double> aspect;           ///< degrees clockwise from north
+    std::optional<double> slope;            ///< degrees from horizontal
+    std::optional<double> air_temperature;  ///< degrees Celsius
+};
+
+/// A snow temperature reading at a height above the ground.
+struct TemperaturePoint {
+    double height;   ///< cm above ground
+    double celsius;  ///< degrees Celsius
+};
+
+/// A snow pit: the site, the total snow height and the layers from the surface down.
+class Profile {
+  public:
+    /// Sorts the layers and temperatures from the top down and checks that they fit the pit:
+    /// every layer has a top above its bottom, lies between the ground and the surface and does
+    /// not overlap another, and every reading lies within the snowpack. Gaps between layers are
+    /// allowed, since observers often skip a thin stretch, and are listed by gaps().
+    /// Throws InputError when the pit does not fit together.
+    Profile(Site site, double height, std::vector<Layer> layers,
+            std::vector<TemperaturePoint> temperatures = {});
+
+    const Site& site() const noexcept { return site_; }
+
+    /// Total snow height (HS) in cm.
+    double height() const noexcept { return height_; }
+
+    /// The layers from the surface down.
+    const std::vector<Layer>& layers() const noexcept { return layers_; }
+
+    /// The temperature readings from the surface down.
+    const std::vector<TemperaturePoint>& temperatures() const noexcept { return temperatures_; }
+
+    /// Depth below the surface in cm of a height above the ground.
+    double depth_of(double height) const noexcept { return height_ - height; }
+
+    /// The layer holding a height above the ground, or nullptr in a gap or outside the pit.
+    const Layer* layer_at(double height) const noexcept;
+
+    /// Stretches of the pit no layer describes, as (top, bottom) heights.
+    struct Gap {
+        double top;
+        double bottom;
+    };
+    std::vector<Gap> gaps() const;
+
+  private:
+    Site site_;
+    double height_;
+    std::vector<Layer> layers_;
+    std::vector<TemperaturePoint> temperatures_;
+};
+
+}  // namespace firn

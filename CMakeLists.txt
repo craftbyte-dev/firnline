@@ -18,6 +18,8 @@ include(cmake/Warnings.cmake)
 add_library(firnline_core
   src/grain.cpp
   src/hardness.cpp
+  src/layer.cpp
+  src/profile.cpp
   src/text.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
