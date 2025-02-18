@@ -1,0 +1,210 @@
+#include "firnline/pit_reader.hpp"
+
+#include <algorithm>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "firnline/error.hpp"
+#include "firnline/text.hpp"
+
+namespace firn {
+
+namespace {
+
+enum class Section { none, site, layers, temperatures };
+
+struct Reader {
+    Site site;
+    std::optional<double> hs;
+    std::vector<Layer> layers;
+    std::vector<TemperaturePoint> temperatures;
+    Section section = Section::none;
+    int line = 0;
+
+    [[noreturn]] void fail(const std::string& message) const { throw InputError(message, line); }
+
+    double number(std::string_view field, const char* what) const {
+        auto v = text::number(field);
+        if (!v) {
+            fail(std::string(what) + " '" + std::string(field) + "' is not a number");
+        }
+        return *v;
+    }
+
+    template <typename F>
+    auto rethrow(F&& read) const {
+        try {
+            return read();
+        } catch (const InputError& e) {
+            if (e.line() > 0) {
+                throw;
+            }
+            fail(e.what());
+        }
+    }
+
+    void header(std::string_view s) {
+        std::string_view name = text::trim(s.substr(1, s.size() - 2));
+        if (text::iequals(name, "site")) {
+            section = Section::site;
+        } else if (text::iequals(name, "layers")) {
+            section = Section::layers;
+        } else if (text::iequals(name, "temperatures")) {
+            section = Section::temperatures;
+        } else {
+            fail("unknown section [" + std::string(name) + "]");
+        }
+    }
+
+    void site_line(std::string_view s) {
+        auto eq = s.find('=');
+        if (eq == std::string_view::npos) {
+            fail("expected 'key = value' in [site]");
+        }
+        std::string key = text::lower(text::trim(s.substr(0, eq)));
+        std::string_view value = text::trim(s.substr(eq + 1));
+        if (value.empty()) {
+            fail("'" + key + "' has no value");
+        }
+        if (key == "name") {
+            site.name = value;
+        } else if (key == "date") {
+            site.date = value;
+        } else if (key == "observer") {
+            site.observer = value;
+        } else if (key == "elevation") {
+            site.elevation = number(value, "elevation");
+        } else if (key == "aspect") {
+            site.aspect = rethrow([&] { return parse_aspect(value); });
+        } else if (key == "slope") {
+            double v = number(value, "slope");
+            if (v < 0 || v >= 90) {
+                fail("slope must be from 0 to below 90 degrees");
+            }
+            site.slope = v;
+        } else if (key == "air") {
+            site.air_temperature = number(value, "air temperature");
+        } else if (key == "hs") {
+            hs = number(value, "hs");
+        } else {
+            fail("unknown key '" + key + "' in [site]");
+        }
+    }
+
+    void layer_line(std::string_view s) {
+        auto f = text::fields(s);
+        if (f.size() < 7) {
+            fail("a layer needs top, bottom, grain, size, hardness, density and wetness");
+        }
+        auto grains = text::split(f[2], '/');
+        if (grains.size() > 2) {
+            fail("a layer takes at most a primary and a secondary grain form");
+        }
+        Layer layer(rethrow([&] { return GrainForm::parse(grains[0]); }));
+        if (grains.size() == 2) {
+            layer.secondary = rethrow([&] { return GrainForm::parse(grains[1]); });
+        }
+        layer.top = number(f[0], "top");
+        layer.bottom = number(f[1], "bottom");
+        if (f[3] != "-") {
+            layer.size = rethrow([&] { return GrainSize::parse(f[3]); });
+        }
+        if (f[4] != "-") {
+            layer.hardness = rethrow([&] { return Hardness::parse(f[4]); });
+        }
+        if (f[5] != "-") {
+            double rho = number(f[5], "density");
+            if (rho <= 0 || rho > 917) {
+                fail("density must lie above 0 and at most 917 kg/m3, the density of ice");
+            }
+            layer.density = rho;
+        }
+        if (f[6] != "-") {
+            layer.wetness = rethrow([&] { return Wetness::parse(f[6]); });
+        }
+        if (f.size() > 7) {
+            // The comment keeps the observer's own spacing from its first word to its last.
+            const char* from = f[7].data();
+            const char* to = f.back().data() + f.back().size();
+            layer.comment = std::string(from, static_cast<std::size_t>(to - from));
+        }
+        layers.push_back(std::move(layer));
+    }
+
+    void temperature_line(std::string_view s) {
+        auto f = text::fields(s);
+        if (f.size() != 2) {
+            fail("a temperature reading is a height and a temperature");
+        }
+        temperatures.push_back({number(f[0], "height"), number(f[1], "temperature")});
+    }
+
+    void read(std::string_view all) {
+        if (all.size() >= 3 && static_cast<unsigned char>(all[0]) == 0xEF &&
+            static_cast<unsigned char>(all[1]) == 0xBB &&
+            static_cast<unsigned char>(all[2]) == 0xBF) {
+            all.remove_prefix(3);
+        }
+        std::size_t start = 0;
+        while (start <= all.size()) {
+            auto end = all.find('\n', start);
+            std::string_view raw =
+                all.substr(start, end == std::string_view::npos ? all.size() - start : end - start);
+            ++line;
+            std::string_view s = text::strip_comment(raw);
+            if (!s.empty()) {
+                if (s.front() == '[' && s.back() == ']') {
+                    header(s);
+                } else if (section == Section::site) {
+                    site_line(s);
+                } else if (section == Section::layers) {
+                    layer_line(s);
+                } else if (section == Section::temperatures) {
+                    temperature_line(s);
+                } else {
+                    fail("expected a section such as [site] or [layers] first");
+                }
+            }
+            if (end == std::string_view::npos) {
+                break;
+            }
+            start = end + 1;
+        }
+    }
+};
+
+}  // namespace
+
+Profile parse_pit(std::string_view text) {
+    Reader r;
+    r.read(text);
+    if (r.layers.empty()) {
+        throw InputError("the pit file has no layers");
+    }
+    double height = r.hs.value_or(0);
+    if (!r.hs) {
+        for (const auto& l : r.layers) {
+            height = std::max(height, l.top);
+        }
+    }
+    return Profile(std::move(r.site), height, std::move(r.layers), std::move(r.temperatures));
+}
+
+Profile read_pit(std::istream& in) {
+    std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return parse_pit(all);
+}
+
+Profile read_pit_file(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        throw InputError("cannot open " + path.string());
+    }
+    return read_pit(in);
+}
+
+}  // namespace firn
