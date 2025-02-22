@@ -10,12 +10,14 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(firnline_tests
+  cli_test.cpp
   grain_test.cpp
   hardness_test.cpp
   pit_reader_test.cpp
   profile_test.cpp
   text_test.cpp)
-target_link_libraries(firnline_tests PRIVATE firnline::core Catch2::Catch2WithMain)
+target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
+target_include_directories(firnline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 firnline_warnings(firnline_tests)
 
 catch_discover_tests(firnline_tests)

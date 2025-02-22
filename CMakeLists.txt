@@ -21,12 +21,25 @@ add_library(firnline_core
   src/layer.cpp
   src/pit_reader.cpp
   src/profile.cpp
+  src/table.cpp
   src/text.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
 target_include_directories(firnline_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(firnline_core PUBLIC cxx_std_20)
 firnline_warnings(firnline_core)
+
+add_library(firnline_cli
+  src/cli/args.cpp
+  src/cli/cli.cpp)
+add_library(firnline::cli ALIAS firnline_cli)
+target_link_libraries(firnline_cli PUBLIC firnline::core)
+target_compile_definitions(firnline_cli PRIVATE FIRNLINE_VERSION="${PROJECT_VERSION}")
+firnline_warnings(firnline_cli)
+
+add_executable(firnline src/cli/main.cpp)
+target_link_libraries(firnline PRIVATE firnline::cli)
+firnline_warnings(firnline)
 
 if(FIRNLINE_BUILD_TESTS)
   enable_testing()

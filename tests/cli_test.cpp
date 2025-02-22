@@ -1,0 +1,151 @@
+#include "firnline/cli.hpp"
+
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "args.hpp"
+#include "firnline/table.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+
+namespace {
+
+struct Result {
+    int status;
+    std::string out;
+    std::string err;
+};
+
+Result run(std::vector<std::string> words, const std::string& input = "") {
+    std::istringstream in(input);
+    std::ostringstream out;
+    std::ostringstream err;
+    int status = firn::cli::run(words, in, out, err);
+    return {status, out.str(), err.str()};
+}
+
+const char* const small_pit = R"([site]
+name = Ridge test
+date = 2025-01-30
+elevation = 2105
+aspect = N
+slope = 33
+air = -4
+hs = 90
+[layers]
+90 70 PP 1 F 70 D new snow
+70 52 RG 0.5 1F 230 D
+50 0 FC 1-1.5 4F 270 D
+)";
+
+}  // namespace
+
+TEST_CASE("tables pad columns and drop trailing spaces", "[table]") {
+    firn::Table t;
+    t.column("top")
+        .column("grain", firn::Table::Align::left)
+        .column("note", firn::Table::Align::left);
+    t.row({"165", "PP"});
+    t.row({"20", "DHcp", "basal"});
+    std::ostringstream out;
+    t.print(out);
+    CHECK(out.str() ==
+          "  top  grain  note\n"
+          "  -----------------\n"
+          "  165  PP\n"
+          "   20  DHcp   basal\n");
+    CHECK(t.rows() == 2);
+    CHECK_THROWS_AS(t.row({"1", "2", "3", "4"}), std::logic_error);
+}
+
+TEST_CASE("fixed numbers never print a negative zero", "[table]") {
+    CHECK(firn::fixed(2.345, 1) == "2.3");
+    CHECK(firn::fixed(-0.04, 1) == "0.0");
+    CHECK(firn::fixed(-0.4, 0) == "0");
+    CHECK(firn::fixed(-1.5, 1) == "-1.5");
+    CHECK(firn::fixed_or_dash(std::nullopt, 1) == "-");
+    CHECK(firn::fixed_or_dash(12.0, 0) == "12");
+}
+
+TEST_CASE("options are taken by name and the rest is left", "[args]") {
+    firn::cli::Args a({"pit.txt", "--slope", "38", "--json", "--depth=40"});
+    CHECK(a.number("slope") == 38.0);
+    CHECK(a.option("depth") == "40");
+    CHECK(a.flag("json"));
+    CHECK_FALSE(a.flag("csv"));
+    CHECK_FALSE(a.option("missing").has_value());
+    CHECK(a.finish(1, 1) == std::vector<std::string>{"pit.txt"});
+}
+
+TEST_CASE("bad options are usage errors", "[args]") {
+    using firn::cli::Args;
+    using firn::cli::UsageError;
+    CHECK_THROWS_AS(Args({"--slope"}).option("slope"), UsageError);
+    CHECK_THROWS_AS(Args({"--slope="}).option("slope"), UsageError);
+    CHECK_THROWS_AS(Args({"--slope", "steep"}).number("slope"), UsageError);
+    CHECK_THROWS_AS(Args({"pit", "--colour"}).finish(1, 1), UsageError);
+    CHECK_THROWS_AS(Args({}).finish(1, 1), UsageError);
+    CHECK_THROWS_AS(Args({"a", "b"}).finish(1, 1), UsageError);
+    CHECK(Args({"-", "-12"}).finish(2, 2).size() == 2);
+}
+
+TEST_CASE("no command prints the usage and fails", "[cli]") {
+    auto r = run({});
+    CHECK(r.status == 2);
+    CHECK_THAT(r.err, StartsWith("usage: firnline COMMAND"));
+    CHECK(r.out.empty());
+}
+
+TEST_CASE("help and version go to standard output", "[cli]") {
+    auto help = run({"help"});
+    CHECK(help.status == 0);
+    CHECK_THAT(help.out, ContainsSubstring("profile"));
+    auto version = run({"--version"});
+    CHECK(version.status == 0);
+    CHECK_THAT(version.out, StartsWith("firnline "));
+}
+
+TEST_CASE("an unknown command is named", "[cli]") {
+    auto r = run({"stabilty"});
+    CHECK(r.status == 2);
+    CHECK_THAT(r.err, StartsWith("firnline: unknown command 'stabilty'"));
+}
+
+TEST_CASE("every command explains itself with --help", "[cli]") {
+    auto r = run({"profile", "--help"});
+    CHECK(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("usage: firnline profile PIT"));
+}
+
+TEST_CASE("the profile command prints the site and every layer", "[cli]") {
+    auto r = run({"profile", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK(r.out ==
+          "Ridge test, 2025-01-30\n"
+          "elevation 2105 m, aspect N, slope 33 deg, air -4.0 C, snow height 90 cm\n"
+          "\n"
+          "  top  bottom  depth  grain  size   hand  density  water  comment\n"
+          "  ----------------------------------------------------------------\n"
+          "   90      70      0  PP     1      F          70  D      new snow\n"
+          "   70      52     20  RG     0.5    1F        230  D\n"
+          "   50       0     40  FC     1-1.5  4F        270  D\n"
+          "\n"
+          "3 layers, 2 cm in 1 gap not described\n");
+}
+
+TEST_CASE("problems in the pit file exit with status 1", "[cli]") {
+    auto r = run({"profile", "-"}, "[layers]\n10 0 ZZ 1 F 100 D\n");
+    CHECK(r.status == 1);
+    CHECK(r.err == "firnline profile: line 2: unknown grain form 'ZZ'\n");
+}
+
+TEST_CASE("usage problems show the command's usage", "[cli]") {
+    auto r = run({"profile"});
+    CHECK(r.status == 2);
+    CHECK(r.err == "firnline profile: expected a file\nusage: firnline profile PIT\n");
+}
