@@ -16,6 +16,7 @@ option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(cmake/Warnings.cmake)
 
 add_library(firnline_core
+  src/density.cpp
   src/grain.cpp
   src/hardness.cpp
   src/layer.cpp
