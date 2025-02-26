@@ -20,6 +20,7 @@ add_library(firnline_core
   src/grain.cpp
   src/hardness.cpp
   src/layer.cpp
+  src/load.cpp
   src/pit_reader.cpp
   src/profile.cpp
   src/table.cpp

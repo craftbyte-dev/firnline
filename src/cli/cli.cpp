@@ -2,10 +2,12 @@
 
 #include <array>
 #include <format>
+#include <optional>
 #include <string_view>
 
 #include "args.hpp"
 #include "firnline/error.hpp"
+#include "firnline/load.hpp"
 #include "firnline/pit_reader.hpp"
 #include "firnline/table.hpp"
 
@@ -102,7 +104,53 @@ int profile_command(Args& args, Streams& io) {
     return 0;
 }
 
-constexpr std::array<Command, 1> commands{{
+std::string_view source_name(DensitySource s) {
+    switch (s) {
+        case DensitySource::measured:
+            return "weighed";
+        case DensitySource::hardness:
+            return "hardness";
+        case DensitySource::typical:
+            return "class";
+    }
+    return "";
+}
+
+double slope_for(const Profile& p, std::optional<double> given) {
+    double slope = given.value_or(p.site().slope.value_or(0));
+    if (slope < 0 || slope >= 90) {
+        throw UsageError("--slope must be from 0 to below 90 degrees");
+    }
+    return slope;
+}
+
+std::string kpa(double pa) {
+    return fixed(pa / 1000.0, 2);
+}
+
+int load_command(Args& args, Streams& io) {
+    auto given = args.number("slope");
+    auto files = args.finish(1, 1);
+    Profile p = load_pit(files[0], io);
+    double slope = slope_for(p, given);
+    print_heading(p, io.out);
+    Table t;
+    t.column("top").column("bottom").column("density").column("from", Table::Align::left);
+    t.column("swe mm").column("above mm").column("normal kPa").column("shear kPa");
+    for (const auto& row : load_table(p, slope)) {
+        t.row({fixed(row.layer->top, 0), fixed(row.layer->bottom, 0), fixed(row.density.kg_m3, 0),
+               std::string(source_name(row.density.source)), fixed(row.swe, 1),
+               fixed(row.bottom.swe, 1), kpa(row.bottom.normal), kpa(row.bottom.shear)});
+    }
+    t.print(io.out);
+    io.out << std::format("\nwater equivalent {} mm, bulk density {} kg/m3, slope {} deg\n",
+                          fixed(total_swe(p), 0), fixed(bulk_density(p), 0), fixed(slope, 0));
+    return 0;
+}
+
+constexpr std::array<Command, 2> commands{{
+    {"load", "weigh each layer and the stress it puts on the snow below",
+     "firnline load [--slope DEG] PIT", load_command},
     {"profile", "print the layers of a pit", "firnline profile PIT", profile_command},
 }};
 

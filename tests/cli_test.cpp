@@ -149,3 +149,25 @@ TEST_CASE("usage problems show the command's usage", "[cli]") {
     CHECK(r.status == 2);
     CHECK(r.err == "firnline profile: expected a file\nusage: firnline profile PIT\n");
 }
+
+TEST_CASE("the load command weighs each layer", "[cli]") {
+    auto r = run({"load", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "  top  bottom  density  from     swe mm  above mm  normal kPa  shear kPa\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "   70      52      230  weighed    41.4      55.4        0.46       0.30\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "water equivalent 195 mm, bulk density 217 kg/m3, slope 33 deg\n"));
+}
+
+TEST_CASE("the load command takes the slope from the command line", "[cli]") {
+    auto r = run({"load", "--slope", "0", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("slope 0 deg"));
+    auto bad = run({"load", "--slope", "95", "-"}, small_pit);
+    CHECK(bad.status == 2);
+    CHECK_THAT(bad.err, ContainsSubstring("--slope must be from 0 to below 90 degrees"));
+}

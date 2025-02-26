@@ -14,6 +14,7 @@ add_executable(firnline_tests
   density_test.cpp
   grain_test.cpp
   hardness_test.cpp
+  load_test.cpp
   pit_reader_test.cpp
   profile_test.cpp
   text_test.cpp)
