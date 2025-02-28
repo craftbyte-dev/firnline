@@ -171,3 +171,20 @@ TEST_CASE("the load command takes the slope from the command line", "[cli]") {
     CHECK(bad.status == 2);
     CHECK_THAT(bad.err, ContainsSubstring("--slope must be from 0 to below 90 degrees"));
 }
+
+TEST_CASE("the temperature command flags strong gradients", "[cli]") {
+    std::string pit = std::string(small_pit) + "[temperatures]\n90 -12\n80 -9\n50 -6\n0 -1\n";
+    auto r = run({"temperature", "-"}, pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  height  depth  temp C  gradient C/m\n"));
+    CHECK_THAT(r.out, ContainsSubstring("      90      0   -12.0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("      80     10    -9.0          30.0  strong\n"));
+    CHECK_THAT(r.out, ContainsSubstring("       0     90    -1.0          10.0  strong\n"));
+    CHECK_THAT(r.out, ContainsSubstring("near surface: 30.0 C/m from 90 to 80 cm, strong enough"));
+}
+
+TEST_CASE("the temperature command says when there are no readings", "[cli]") {
+    auto r = run({"temperature", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("no snow temperatures were recorded"));
+}

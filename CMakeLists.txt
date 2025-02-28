@@ -25,6 +25,7 @@ add_library(firnline_core
   src/profile.cpp
   src/table.cpp
   src/text.cpp
+  src/thermal.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
 target_include_directories(firnline_core PUBLIC ${PROJECT_SOURCE_DIR}/include)

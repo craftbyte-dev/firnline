@@ -10,6 +10,7 @@
 #include "firnline/load.hpp"
 #include "firnline/pit_reader.hpp"
 #include "firnline/table.hpp"
+#include "firnline/thermal.hpp"
 
 #ifndef FIRNLINE_VERSION
 #define FIRNLINE_VERSION "unknown"
@@ -148,10 +149,46 @@ int load_command(Args& args, Streams& io) {
     return 0;
 }
 
-constexpr std::array<Command, 2> commands{{
+int temperature_command(Args& args, Streams& io) {
+    auto files = args.finish(1, 1);
+    Profile p = load_pit(files[0], io);
+    print_heading(p, io.out);
+    if (p.temperatures().empty()) {
+        io.out << "no snow temperatures were recorded\n";
+        return 0;
+    }
+    auto gradients = reading_gradients(p);
+    Table t;
+    t.column("height").column("depth").column("temp C").column("gradient C/m");
+    t.column("", Table::Align::left);
+    for (std::size_t i = 0; i < p.temperatures().size(); ++i) {
+        const auto& r = p.temperatures()[i];
+        std::vector<std::string> row{fixed(r.height, 0), fixed(p.depth_of(r.height), 0),
+                                     fixed(r.celsius, 1)};
+        if (i > 0) {
+            const auto& g = gradients[i - 1];
+            row.push_back(fixed(g.per_m, 1));
+            row.push_back(g.strong() ? "strong" : "");
+        }
+        t.row(row);
+    }
+    t.print(io.out);
+    io.out << "\ngradients are from the reading above; strong means at least "
+           << fixed(strong_gradient, 0) << " C/m, where facets grow\n";
+    if (auto near = near_surface_gradient(p)) {
+        io.out << std::format("near surface: {} C/m from {} to {} cm{}\n", fixed(near->per_m, 1),
+                              fixed(near->top, 0), fixed(near->bottom, 0),
+                              near->strong() ? ", strong enough to facet the surface snow" : "");
+    }
+    return 0;
+}
+
+constexpr std::array<Command, 3> commands{{
     {"load", "weigh each layer and the stress it puts on the snow below",
      "firnline load [--slope DEG] PIT", load_command},
     {"profile", "print the layers of a pit", "firnline profile PIT", profile_command},
+    {"temperature", "print snow temperatures and the gradients between them",
+     "firnline temperature PIT", temperature_command},
 }};
 
 void print_usage(std::ostream& out) {
