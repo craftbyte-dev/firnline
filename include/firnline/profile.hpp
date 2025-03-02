@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "firnline/field_tests.hpp"
 #include "firnline/layer.hpp"
 
 namespace firn {
@@ -39,10 +40,11 @@ class Profile {
     /// Sorts the layers and temperatures from the top down and checks that they fit the pit:
     /// every layer has a top above its bottom, lies between the ground and the surface and does
     /// not overlap another, and every reading lies within the snowpack. Gaps between layers are
-    /// allowed, since observers often skip a thin stretch, and are listed by gaps().
+    /// allowed, since observers often skip a thin stretch, and are listed by gaps(). A test
+    /// located by its depth below the surface is given the matching height above the ground.
     /// Throws InputError when the pit does not fit together.
     Profile(Site site, double height, std::vector<Layer> layers,
-            std::vector<TemperaturePoint> temperatures = {});
+            std::vector<TemperaturePoint> temperatures = {}, std::vector<StabilityTest> tests = {});
 
     const Site& site() const noexcept { return site_; }
 
@@ -54,6 +56,9 @@ class Profile {
 
     /// The temperature readings from the surface down.
     const std::vector<TemperaturePoint>& temperatures() const noexcept { return temperatures_; }
+
+    /// The stability tests in the order they were recorded.
+    const std::vector<StabilityTest>& tests() const noexcept { return tests_; }
 
     /// Depth below the surface in cm of a height above the ground.
     double depth_of(double height) const noexcept { return height_ - height; }
@@ -73,6 +78,7 @@ class Profile {
     double height_;
     std::vector<Layer> layers_;
     std::vector<TemperaturePoint> temperatures_;
+    std::vector<StabilityTest> tests_;
 };
 
 }  // namespace firn

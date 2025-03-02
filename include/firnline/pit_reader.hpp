@@ -28,6 +28,11 @@ namespace firn {
 ///     165 -9.0
 ///     150 -7.4
 ///
+///     [tests]
+///     ECTP12 down 27
+///     CT14 SP down 27
+///     PST 35/100 End down 27
+///
 /// Heights are in cm above the ground. A '-' marks a value that was not recorded. Anything after
 /// a '#' is a comment. Without an hs line the snow height is the top of the highest layer.
 /// Throws InputError naming the line of the first problem.

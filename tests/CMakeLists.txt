@@ -12,6 +12,7 @@ include(Catch)
 add_executable(firnline_tests
   cli_test.cpp
   density_test.cpp
+  field_tests_test.cpp
   grain_test.cpp
   hardness_test.cpp
   load_test.cpp

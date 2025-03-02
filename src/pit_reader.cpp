@@ -15,13 +15,14 @@ namespace firn {
 
 namespace {
 
-enum class Section { none, site, layers, temperatures };
+enum class Section { none, site, layers, temperatures, tests };
 
 struct Reader {
     Site site;
     std::optional<double> hs;
     std::vector<Layer> layers;
     std::vector<TemperaturePoint> temperatures;
+    std::vector<StabilityTest> tests;
     Section section = Section::none;
     int line = 0;
 
@@ -55,6 +56,8 @@ struct Reader {
             section = Section::layers;
         } else if (text::iequals(name, "temperatures")) {
             section = Section::temperatures;
+        } else if (text::iequals(name, "tests")) {
+            section = Section::tests;
         } else {
             fail("unknown section [" + std::string(name) + "]");
         }
@@ -165,6 +168,8 @@ struct Reader {
                     layer_line(s);
                 } else if (section == Section::temperatures) {
                     temperature_line(s);
+                } else if (section == Section::tests) {
+                    tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
                 } else {
                     fail("expected a section such as [site] or [layers] first");
                 }
@@ -191,7 +196,8 @@ Profile parse_pit(std::string_view text) {
             height = std::max(height, l.top);
         }
     }
-    return Profile(std::move(r.site), height, std::move(r.layers), std::move(r.temperatures));
+    return Profile(std::move(r.site), height, std::move(r.layers), std::move(r.temperatures),
+                   std::move(r.tests));
 }
 
 Profile read_pit(std::istream& in) {

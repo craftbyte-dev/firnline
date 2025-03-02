@@ -17,6 +17,7 @@ include(cmake/Warnings.cmake)
 
 add_library(firnline_core
   src/density.cpp
+  src/field_tests.cpp
   src/grain.cpp
   src/hardness.cpp
   src/layer.cpp

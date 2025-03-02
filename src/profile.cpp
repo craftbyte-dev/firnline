@@ -43,11 +43,12 @@ std::string_view compass_point(double degrees) {
 }
 
 Profile::Profile(Site site, double height, std::vector<Layer> layers,
-                 std::vector<TemperaturePoint> temperatures)
+                 std::vector<TemperaturePoint> temperatures, std::vector<StabilityTest> tests)
     : site_(std::move(site)),
       height_(height),
       layers_(std::move(layers)),
-      temperatures_(std::move(temperatures)) {
+      temperatures_(std::move(temperatures)),
+      tests_(std::move(tests)) {
     if (!(height_ > 0)) {
         throw InputError("the snow height must be above zero, not " + cm(height_));
     }
@@ -84,6 +85,19 @@ Profile::Profile(Site site, double height, std::vector<Layer> layers,
         }
         if (i > 0 && t.height == temperatures_[i - 1].height) {
             throw InputError("two temperature readings at " + cm(t.height));
+        }
+    }
+    for (auto& test : tests_) {
+        if (test.depth && !test.height) {
+            test.height = height_ - *test.depth;
+        }
+        if (test.height && (*test.height < 0 || *test.height > height_)) {
+            throw InputError("the " + test.code() + " failure at " + cm(*test.height) +
+                             " lies outside the snowpack of " + cm(height_));
+        }
+        if (test.depth && std::abs(height_ - *test.depth - *test.height) > 1e-9) {
+            throw InputError("the " + test.code() + " failure is given both a depth and a height " +
+                             "that do not agree");
         }
     }
 }
