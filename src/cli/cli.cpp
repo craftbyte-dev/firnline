@@ -9,6 +9,7 @@
 #include "firnline/error.hpp"
 #include "firnline/load.hpp"
 #include "firnline/pit_reader.hpp"
+#include "firnline/rating.hpp"
 #include "firnline/table.hpp"
 #include "firnline/thermal.hpp"
 
@@ -183,12 +184,43 @@ int temperature_command(Args& args, Streams& io) {
     return 0;
 }
 
-constexpr std::array<Command, 3> commands{{
+int tests_command(Args& args, Streams& io) {
+    auto files = args.finish(1, 1);
+    Profile p = load_pit(files[0], io);
+    print_heading(p, io.out);
+    if (p.tests().empty()) {
+        io.out << "no stability tests were recorded\n";
+        return 0;
+    }
+    auto rated = rate_tests(p);
+    Table t;
+    t.column("result", Table::Align::left).column("depth").column("height");
+    t.column("layer", Table::Align::left).column("rating", Table::Align::left);
+    t.column("why", Table::Align::left);
+    for (const auto& r : rated) {
+        const auto& test = *r.test;
+        std::string rating = r.rating ? std::string(rating_name(r.rating->rating)) : "-";
+        if (r.rating && r.rating->propagation_likely) {
+            rating += ", propagates";
+        }
+        t.row({test.code(), test.height ? fixed(p.depth_of(*test.height), 0) : "-",
+               fixed_or_dash(test.height, 0), r.layer ? r.layer->grain_code() : "-", rating,
+               r.rating ? r.rating->reason : "needs the load above it"});
+    }
+    t.print(io.out);
+    if (auto w = worst(rated)) {
+        io.out << "\nworst result: " << rating_name(*w) << '\n';
+    }
+    return 0;
+}
+
+constexpr std::array<Command, 4> commands{{
     {"load", "weigh each layer and the stress it puts on the snow below",
      "firnline load [--slope DEG] PIT", load_command},
     {"profile", "print the layers of a pit", "firnline profile PIT", profile_command},
     {"temperature", "print snow temperatures and the gradients between them",
      "firnline temperature PIT", temperature_command},
+    {"tests", "rate the stability tests of a pit", "firnline tests PIT", tests_command},
 }};
 
 void print_usage(std::ostream& out) {

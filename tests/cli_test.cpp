@@ -188,3 +188,25 @@ TEST_CASE("the temperature command says when there are no readings", "[cli]") {
     REQUIRE(r.status == 0);
     CHECK_THAT(r.out, ContainsSubstring("no snow temperatures were recorded"));
 }
+
+TEST_CASE("the tests command rates each result and names the layer", "[cli]") {
+    std::string pit = std::string(small_pit) + "[tests]\nECTP11 down 40\nCT14 RP down 40\nCTN\n";
+    auto r = run({"tests", "-"}, pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               ContainsSubstring("  result   depth  height  layer  rating            why\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  ECTP11      40      50  FC     poor, propagates  "
+                                        "crossed the column within 21 taps\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "  CT14 RP     40      50  FC     good              resistant fracture\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "  CTN          -       -  -      good              no fracture\n"));
+    CHECK_THAT(r.out, ContainsSubstring("worst result: poor\n"));
+}
+
+TEST_CASE("the tests command says when there are none", "[cli]") {
+    auto r = run({"tests", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("no stability tests were recorded"));
+}
