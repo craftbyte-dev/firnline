@@ -7,6 +7,7 @@
 
 #include "args.hpp"
 #include "firnline/error.hpp"
+#include "firnline/lemons.hpp"
 #include "firnline/load.hpp"
 #include "firnline/pit_reader.hpp"
 #include "firnline/rating.hpp"
@@ -130,6 +131,41 @@ std::string kpa(double pa) {
     return fixed(pa / 1000.0, 2);
 }
 
+int lemons_command(Args& args, Streams& io) {
+    auto files = args.finish(1, 1);
+    Profile p = load_pit(files[0], io);
+    print_heading(p, io.out);
+    auto all = interfaces(p);
+    if (all.empty()) {
+        io.out << "no two layers touch, so there are no interfaces to judge\n";
+        return 0;
+    }
+    Table t;
+    t.column("depth").column("height").column("over", Table::Align::left);
+    t.column("under", Table::Align::left).column("weak", Table::Align::left);
+    t.column("lemons", Table::Align::left).column("flags", Table::Align::left);
+    for (const auto& i : all) {
+        std::string flags;
+        for (int k = 0; k < lemon_count; ++k) {
+            if (i.flags[k]) {
+                flags +=
+                    (flags.empty() ? "" : ", ") + std::string(lemon_name(static_cast<Lemon>(k)));
+            }
+        }
+        std::string sum = std::format("{} of {}", i.sum(), i.judged());
+        if (i.critical()) {
+            sum += " !";
+        }
+        t.row({fixed(i.depth, 0), fixed(i.height, 0), i.above->grain_code(), i.below->grain_code(),
+               i.weak == i.above ? "over" : "under", sum, flags});
+    }
+    t.print(io.out);
+    auto w = worst_interface(p);
+    io.out << std::format("\nmost lemons: {} at {} cm deep{}\n", w->sum(), fixed(w->depth, 0),
+                          w->critical() ? ", a structural weakness worth testing" : "");
+    return 0;
+}
+
 int load_command(Args& args, Streams& io) {
     auto given = args.number("slope");
     auto files = args.finish(1, 1);
@@ -214,7 +250,9 @@ int tests_command(Args& args, Streams& io) {
     return 0;
 }
 
-constexpr std::array<Command, 4> commands{{
+constexpr std::array<Command, 5> commands{{
+    {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
+     lemons_command},
     {"load", "weigh each layer and the stress it puts on the snow below",
      "firnline load [--slope DEG] PIT", load_command},
     {"profile", "print the layers of a pit", "firnline profile PIT", profile_command},

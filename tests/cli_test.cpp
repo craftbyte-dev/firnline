@@ -210,3 +210,27 @@ TEST_CASE("the tests command says when there are none", "[cli]") {
     REQUIRE(r.status == 0);
     CHECK_THAT(r.out, ContainsSubstring("no stability tests were recorded"));
 }
+
+TEST_CASE("the lemons command marks critical interfaces", "[cli]") {
+    auto r = run({"lemons", "-"}, R"([layers]
+120 95 PP 1 F 80 D
+95 70 RG 0.5 1F 220 D
+70 68 SHsu 3-5 F 150 D
+68 0 FC 1-1.5 4F 250 D
+)");
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  depth  height  over  under  weak   lemons    flags\n"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "     25      95  PP    RG     over   3 of 6    soft, hardness change, skier depth\n"));
+    CHECK_THAT(r.out, ContainsSubstring("     50      70  RG    SHsu   under  6 of 6 !"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "most lemons: 6 at 50 cm deep, a structural weakness worth testing\n"));
+}
+
+TEST_CASE("the lemons command needs touching layers", "[cli]") {
+    auto r = run({"lemons", "-"}, "[layers]\n100 60 RG 1 1F 220 D\n55 0 FC 2 4F 250 D\n");
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("no two layers touch"));
+}
