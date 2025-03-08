@@ -20,6 +20,7 @@ add_executable(firnline_tests
   pit_reader_test.cpp
   profile_test.cpp
   rating_test.cpp
+  skier_test.cpp
   text_test.cpp
   thermal_test.cpp)
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)

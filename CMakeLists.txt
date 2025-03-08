@@ -26,6 +26,7 @@ add_library(firnline_core
   src/pit_reader.cpp
   src/profile.cpp
   src/rating.cpp
+  src/skier.cpp
   src/table.cpp
   src/text.cpp
   src/thermal.cpp

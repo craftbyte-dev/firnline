@@ -11,6 +11,7 @@
 #include "firnline/load.hpp"
 #include "firnline/pit_reader.hpp"
 #include "firnline/rating.hpp"
+#include "firnline/skier.hpp"
 #include "firnline/table.hpp"
 #include "firnline/thermal.hpp"
 
@@ -186,6 +187,38 @@ int load_command(Args& args, Streams& io) {
     return 0;
 }
 
+int skier_command(Args& args, Streams& io) {
+    auto given = args.number("slope");
+    double penetration = args.number("penetration").value_or(0);
+    auto files = args.finish(1, 1);
+    if (penetration < 0) {
+        throw UsageError("--penetration cannot be negative");
+    }
+    Profile p = load_pit(files[0], io);
+    double slope = slope_for(p, given);
+    print_heading(p, io.out);
+    auto all = skier_indices(p, slope, penetration);
+    if (all.empty()) {
+        io.out << "no shear frame tests with a depth were recorded\n";
+        return 0;
+    }
+    Table t;
+    t.column("depth").column("strength kPa").column("slab kPa").column("skier kPa");
+    t.column("natural").column("SK38").column("", Table::Align::left);
+    for (const auto& i : all) {
+        auto natural = i.natural_index();
+        t.row({fixed(i.depth, 0), kpa(i.strength), kpa(i.slab_shear), kpa(i.skier_shear),
+               natural ? fixed(*natural, 2) : "-", fixed(i.sk38, 2),
+               i.sk38 < 1 ? "a skier can overload it" : ""});
+    }
+    t.print(io.out);
+    io.out << std::format(
+        "\nstrength is the frame reading times 0.65; slab and skier shear are on {} deg, natural "
+        "is on {} deg\n",
+        fixed(reference_slope, 0), fixed(slope, 0));
+    return 0;
+}
+
 int temperature_command(Args& args, Streams& io) {
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
@@ -250,12 +283,14 @@ int tests_command(Args& args, Streams& io) {
     return 0;
 }
 
-constexpr std::array<Command, 5> commands{{
+constexpr std::array<Command, 6> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      lemons_command},
     {"load", "weigh each layer and the stress it puts on the snow below",
      "firnline load [--slope DEG] PIT", load_command},
     {"profile", "print the layers of a pit", "firnline profile PIT", profile_command},
+    {"skier", "work out skier stability indices at shear frame tests",
+     "firnline skier [--slope DEG] [--penetration CM] PIT", skier_command},
     {"temperature", "print snow temperatures and the gradients between them",
      "firnline temperature PIT", temperature_command},
     {"tests", "rate the stability tests of a pit", "firnline tests PIT", tests_command},

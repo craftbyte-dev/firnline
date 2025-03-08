@@ -234,3 +234,29 @@ TEST_CASE("the lemons command needs touching layers", "[cli]") {
     REQUIRE(r.status == 0);
     CHECK_THAT(r.out, ContainsSubstring("no two layers touch"));
 }
+
+TEST_CASE("the skier command prints SK38 at each shear frame test", "[cli]") {
+    auto r = run({"skier", "-"}, R"([site]
+slope = 35
+hs = 100
+[layers]
+100 60 RG 1 1F 200 D
+60 0 FC 1 4F 250 D
+[tests]
+SF 0.80 down 40
+)");
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               ContainsSubstring("  depth  strength kPa  slab kPa  skier kPa  natural  SK38\n"));
+    CHECK_THAT(r.out, ContainsSubstring("     40          0.52      0.48       0.48     1.16  0.54 "
+                                        " a skier can overload it\n"));
+    CHECK_THAT(r.out, ContainsSubstring("natural is on 35 deg"));
+}
+
+TEST_CASE("the skier command refuses a negative penetration", "[cli]") {
+    auto r = run({"skier", "--penetration", "-5", "-"}, small_pit);
+    CHECK(r.status == 2);
+    CHECK_THAT(r.err, ContainsSubstring("--penetration cannot be negative"));
+    auto none = run({"skier", "-"}, small_pit);
+    CHECK_THAT(none.out, ContainsSubstring("no shear frame tests"));
+}
