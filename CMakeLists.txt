@@ -38,7 +38,14 @@ firnline_warnings(firnline_core)
 
 add_library(firnline_cli
   src/cli/args.cpp
-  src/cli/cli.cpp)
+  src/cli/cli.cpp
+  src/cli/common.cpp
+  src/cli/lemons_command.cpp
+  src/cli/load_command.cpp
+  src/cli/profile_command.cpp
+  src/cli/skier_command.cpp
+  src/cli/temperature_command.cpp
+  src/cli/tests_command.cpp)
 add_library(firnline::cli ALIAS firnline_cli)
 target_link_libraries(firnline_cli PUBLIC firnline::core)
 target_compile_definitions(firnline_cli PRIVATE FIRNLINE_VERSION="${PROJECT_VERSION}")

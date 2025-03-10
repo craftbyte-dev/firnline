@@ -260,3 +260,17 @@ TEST_CASE("the skier command refuses a negative penetration", "[cli]") {
     auto none = run({"skier", "-"}, small_pit);
     CHECK_THAT(none.out, ContainsSubstring("no shear frame tests"));
 }
+
+TEST_CASE("help for a command describes its options", "[cli]") {
+    auto r = run({"skier", "--help"});
+    CHECK(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] PIT\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
+    for (const char* name : {"lemons", "load", "profile", "skier", "temperature", "tests"}) {
+        INFO(name);
+        auto h = run({name, "--help"});
+        CHECK(h.status == 0);
+        CHECK(h.out.size() > 80);
+        CHECK(h.out.back() == '\n');
+    }
+}
