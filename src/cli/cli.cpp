@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 6> commands{{
+constexpr std::array<Command, 7> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
@@ -48,6 +48,16 @@ constexpr std::array<Command, 6> commands{{
      "Prints each reading with the gradient from the reading above it and marks gradients of\n"
      "10 C/m or more, where facets grow, and the strongest gradient in the top 30 cm.\n",
      temperature_command},
+    {"thermal", "run heat through the pit under a cold or swinging surface",
+     "firnline thermal [--surface C] [--swing C] [--hours H] [--start HOUR] PIT",
+     "Conducts heat through the layers from the measured temperatures, holding the ground\n"
+     "at 0 C, and prints the temperatures at the end of the run with the strongest gradient\n"
+     "each depth saw on the way. A daily swing is what grows near surface facets.\n\n"
+     "  --surface C    the mean surface temperature; the air temperature of the pit by default\n"
+     "  --swing C      half the daily range, coldest at 06:00; 0 by default\n"
+     "  --hours H      how long to run; 24 by default\n"
+     "  --start HOUR   the clock hour the run starts at; 12 by default\n",
+     thermal_command},
     {"tests", "rate the stability tests of a pit", "firnline tests PIT",
      "Rates each compression, extended column, rutschblock and propagation saw test as poor,\n"
      "fair or good, says whether the result shows a fracture able to propagate and names the\n"

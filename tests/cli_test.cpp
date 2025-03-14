@@ -266,11 +266,33 @@ TEST_CASE("help for a command describes its options", "[cli]") {
     CHECK(r.status == 0);
     CHECK_THAT(r.out, StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] PIT\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
-    for (const char* name : {"lemons", "load", "profile", "skier", "temperature", "tests"}) {
+    for (const char* name :
+         {"lemons", "load", "profile", "skier", "temperature", "tests", "thermal"}) {
         INFO(name);
         auto h = run({name, "--help"});
         CHECK(h.status == 0);
         CHECK(h.out.size() > 80);
         CHECK(h.out.back() == '\n');
     }
+}
+
+TEST_CASE("the thermal command runs a day of cooling", "[cli]") {
+    std::string pit = std::string(small_pit) + "[temperatures]\n90 -4\n0 -1\n";
+    auto r = run({"thermal", "--surface", "-16", "--swing", "6", "-"}, pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "surface -16.0 C with a daily swing of 6.0 C for 24 hours from 12:00"));
+    CHECK_THAT(r.out, ContainsSubstring("  height  depth  start C  end C  strongest C/m\n"));
+    CHECK_THAT(r.out, ContainsSubstring("      90      0     -4.0  -16.0"));
+    CHECK_THAT(r.out, ContainsSubstring("facets"));
+    CHECK_THAT(r.out, ContainsSubstring("       0     90     -1.0   -1.0"));
+}
+
+TEST_CASE("the thermal command checks its options", "[cli]") {
+    CHECK(run({"thermal", "--swing", "-1", "-"}, small_pit).status == 2);
+    CHECK(run({"thermal", "--hours", "0", "-"}, small_pit).status == 2);
+    CHECK(run({"thermal", "--start", "24", "-"}, small_pit).status == 2);
+    auto warm = run({"thermal", "--surface", "2", "-"}, small_pit);
+    CHECK(warm.status == 2);
+    CHECK_THAT(warm.err, ContainsSubstring("--surface must be at or below 0 C"));
 }
