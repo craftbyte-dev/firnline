@@ -27,6 +27,7 @@ add_library(firnline_core
   src/pit_reader.cpp
   src/profile.cpp
   src/rating.cpp
+  src/settle.cpp
   src/skier.cpp
   src/table.cpp
   src/text.cpp
@@ -44,6 +45,7 @@ add_library(firnline_cli
   src/cli/lemons_command.cpp
   src/cli/load_command.cpp
   src/cli/profile_command.cpp
+  src/cli/settle_command.cpp
   src/cli/skier_command.cpp
   src/cli/temperature_command.cpp
   src/cli/tests_command.cpp

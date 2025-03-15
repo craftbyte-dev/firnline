@@ -267,7 +267,7 @@ TEST_CASE("help for a command describes its options", "[cli]") {
     CHECK_THAT(r.out, StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] PIT\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
     for (const char* name :
-         {"lemons", "load", "profile", "skier", "temperature", "tests", "thermal"}) {
+         {"lemons", "load", "profile", "settle", "skier", "temperature", "tests", "thermal"}) {
         INFO(name);
         auto h = run({name, "--help"});
         CHECK(h.status == 0);
@@ -295,4 +295,16 @@ TEST_CASE("the thermal command checks its options", "[cli]") {
     auto warm = run({"thermal", "--surface", "2", "-"}, small_pit);
     CHECK(warm.status == 2);
     CHECK_THAT(warm.err, ContainsSubstring("--surface must be at or below 0 C"));
+}
+
+TEST_CASE("the settle command shows each layer before and after", "[cli]") {
+    auto r = run({"settle", "--hours", "24", "--temperature", "-5", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               ContainsSubstring("  grain  top  after  thick  after  density  after  settled\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  PP      90   80.0   20.0   13.7       70    103      32%\n"));
+    CHECK_THAT(r.out, ContainsSubstring("after 24 hours the surface falls"));
+    CHECK(run({"settle", "--temperature", "3", "-"}, small_pit).status == 2);
+    CHECK(run({"settle", "--hours", "-1", "-"}, small_pit).status == 2);
 }

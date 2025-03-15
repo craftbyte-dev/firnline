@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 7> commands{{
+constexpr std::array<Command, 8> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
@@ -34,6 +34,14 @@ constexpr std::array<Command, 7> commands{{
      "Prints the site and every layer from the surface down, with the stretches of the pit\n"
      "that no layer describes.\n",
      profile_command},
+    {"settle", "settle the layers under their own weight",
+     "firnline settle [--hours H] [--temperature C] PIT",
+     "Thins each layer under the weight of the snow above it and by destructive\n"
+     "metamorphism, keeping its mass, and prints its height, thickness and density before\n"
+     "and after. New snow settles fast, old dense snow hardly at all.\n\n"
+     "  --hours H         how long to settle; 24 by default\n"
+     "  --temperature C   one snow temperature for every layer; the readings by default\n",
+     settle_command},
     {"skier", "work out skier stability indices at shear frame tests",
      "firnline skier [--slope DEG] [--penetration CM] PIT",
      "Sets the size corrected shear frame strength against the slab's shear stress and the\n"
