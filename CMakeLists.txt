@@ -29,6 +29,7 @@ add_library(firnline_core
   src/rating.cpp
   src/settle.cpp
   src/skier.cpp
+  src/station.cpp
   src/table.cpp
   src/text.cpp
   src/thermal.cpp

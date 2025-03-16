@@ -23,6 +23,7 @@ add_executable(firnline_tests
   rating_test.cpp
   settle_test.cpp
   skier_test.cpp
+  station_test.cpp
   text_test.cpp
   thermal_test.cpp)
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
