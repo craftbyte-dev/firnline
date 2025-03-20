@@ -33,6 +33,7 @@ add_library(firnline_core
   src/table.cpp
   src/text.cpp
   src/thermal.cpp
+  src/weather.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
 target_include_directories(firnline_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -48,6 +49,7 @@ add_library(firnline_cli
   src/cli/profile_command.cpp
   src/cli/settle_command.cpp
   src/cli/skier_command.cpp
+  src/cli/station_command.cpp
   src/cli/temperature_command.cpp
   src/cli/tests_command.cpp
   src/cli/thermal_command.cpp)

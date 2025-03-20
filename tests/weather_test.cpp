@@ -1,0 +1,121 @@
+#include "firnline/weather.hpp"
+
+#include <cmath>
+#include <format>
+#include <string>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+
+namespace {
+
+// Three days of hourly records: 25 cm of snow falls through the second day at -6 C under a
+// strong wind, then the pack settles at -12 C.
+std::vector<firn::Reading> storm() {
+    std::string text = "time,hs,ta,vw,vwg\n";
+    for (int h = 0; h < 72; ++h) {
+        double hs = 100;
+        double ta = -3;
+        double vw = 2;
+        if (h >= 24 && h < 48) {
+            hs = 100 + 25.0 * (h - 23) / 24.0;
+            ta = -6;
+            vw = h < 36 ? 9 : 5;
+        } else if (h >= 48) {
+            hs = 125 - 0.1 * (h - 47);
+            ta = -12;
+        }
+        text += std::format("2025-02-{:02} {:02}:00,{},{},{},{}\n", 10 + h / 24, h % 24, hs, ta, vw,
+                            vw * 1.6);
+    }
+    return firn::parse_station(text);
+}
+
+}  // namespace
+
+TEST_CASE("new snow is lighter the colder it falls", "[weather]") {
+    CHECK_THAT(firn::new_snow_density(0), WithinAbs(67.92 + 51.25, 1e-9));
+    CHECK_THAT(firn::new_snow_density(-10), WithinAbs(67.92 + 51.25 * std::exp(-10 / 2.59), 1e-9));
+    CHECK(firn::new_snow_density(-20) < firn::new_snow_density(-5));
+    CHECK_THAT(firn::new_snow_density(2), WithinAbs(159.17, 1e-9));
+    CHECK(firn::new_snow_density(8) == 200);
+}
+
+TEST_CASE("records are summed by calendar day", "[weather]") {
+    auto days = firn::daily(storm());
+    REQUIRE(days.size() == 3);
+    CHECK(firn::format_date(days[0].day * 1440) == "2025-02-10");
+    CHECK(days[0].readings == 24);
+    CHECK(days[1].hs == 125);
+    CHECK(days[1].ta_min == -6);
+    CHECK(days[2].ta_mean == -12);
+}
+
+TEST_CASE("a day's new snow is its largest rise since the day before ended", "[weather]") {
+    auto days = firn::daily(storm());
+    CHECK(days[0].new_snow == 0);
+    CHECK_THAT(days[1].new_snow, WithinAbs(25, 1e-9));
+    // Settlement never counts as new snow.
+    CHECK(days[2].new_snow == 0);
+}
+
+TEST_CASE("new snow density comes from the air while it snowed", "[weather]") {
+    auto days = firn::daily(storm());
+    REQUIRE(days[1].density.has_value());
+    CHECK_THAT(*days[1].density, WithinRel(firn::new_snow_density(-6), 1e-12));
+    CHECK_THAT(days[1].new_water(), WithinRel(25 * firn::new_snow_density(-6) / 100, 1e-12));
+    CHECK_FALSE(days[0].density.has_value());
+    CHECK(days[0].new_water() == 0);
+}
+
+TEST_CASE("drift hours count the time the wind could move snow", "[weather]") {
+    auto days = firn::daily(storm());
+    CHECK(days[0].drift_hours == 0);
+    CHECK_THAT(days[1].drift_hours, WithinAbs(12, 1e-9));
+    CHECK(days[1].vw_max == 9);
+    CHECK_THAT(*days[1].gust_max, WithinAbs(14.4, 1e-9));
+    CHECK_THAT(*days[1].vw_mean, WithinAbs(7, 1e-9));
+}
+
+TEST_CASE("small rises are taken as sensor noise", "[weather]") {
+    auto r = firn::parse_station(
+        "time,hs\n2025-02-10 06:00,100\n2025-02-10 12:00,100.6\n2025-02-10 18:00,100.2\n");
+    auto days = firn::daily(r);
+    CHECK(days[0].new_snow == 0);
+    firn::WeatherOptions fine;
+    fine.noise_cm = 0.5;
+    CHECK_THAT(firn::daily(r, fine)[0].new_snow, WithinAbs(0.6, 1e-9));
+}
+
+TEST_CASE("the largest three day total runs over neighbouring days", "[weather]") {
+    auto days = firn::daily(storm());
+    auto storm3 = firn::largest_three_days(days);
+    REQUIRE(storm3.has_value());
+    CHECK_THAT(storm3->new_snow, WithinAbs(25, 1e-9));
+    CHECK(storm3->last_day == days[1].day);
+    CHECK_FALSE(firn::largest_three_days({}).has_value());
+}
+
+TEST_CASE("days missing from the record end a three day run", "[weather]") {
+    std::vector<firn::Day> days(2);
+    days[0].day = 100;
+    days[0].new_snow = 20;
+    days[1].day = 105;
+    days[1].new_snow = 15;
+    auto s = firn::largest_three_days(days);
+    CHECK(s->new_snow == 20);
+    CHECK(s->last_day == 100);
+}
+
+TEST_CASE("a storm across midnight is shared between the days, not counted twice", "[weather]") {
+    auto r = firn::parse_station(
+        "time,hs\n2025-02-10 12:00,100\n2025-02-10 22:00,110\n2025-02-11 04:00,118\n"
+        "2025-02-11 20:00,117\n");
+    auto days = firn::daily(r);
+    REQUIRE(days.size() == 2);
+    CHECK_THAT(days[0].new_snow, WithinAbs(10, 1e-9));
+    CHECK_THAT(days[1].new_snow, WithinAbs(8, 1e-9));
+}

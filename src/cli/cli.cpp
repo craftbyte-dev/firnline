@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 8> commands{{
+constexpr std::array<Command, 9> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
@@ -51,6 +51,13 @@ constexpr std::array<Command, 8> commands{{
      "  --penetration CM   how far the skis sink in, which brings the skier closer to the\n"
      "                     weak layer; 0 by default\n",
      skier_command},
+    {"station", "sum weather station records day by day",
+     "firnline station [--drift-wind M/S] RECORDS.csv",
+     "Reads automatic station records with a header row naming time, hs, ta, vw, vwg, dw\n"
+     "and rh, and prints each day's snow height, new snow and its density and water, the\n"
+     "air temperature range, wind and the hours the wind could drift snow.\n\n"
+     "  --drift-wind M/S   the mean wind that starts drift; 7.7 by default\n",
+     station_command},
     {"temperature", "print snow temperatures and the gradients between them",
      "firnline temperature PIT",
      "Prints each reading with the gradient from the reading above it and marks gradients of\n"

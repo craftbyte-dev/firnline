@@ -1,0 +1,129 @@
+#include "firnline/weather.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace firn {
+
+namespace {
+
+void raise(std::optional<double>& high, double v) {
+    high = high ? std::max(*high, v) : v;
+}
+
+void widen(std::optional<double>& low, std::optional<double>& high, double v) {
+    low = low ? std::min(*low, v) : v;
+    raise(high, v);
+}
+
+}  // namespace
+
+double new_snow_density(double air_c) {
+    if (air_c <= 0) {
+        return 67.92 + 51.25 * std::exp(air_c / 2.59);
+    }
+    return std::min(200.0, 119.17 + 20.0 * air_c);
+}
+
+std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions& options) {
+    std::vector<Day> out;
+    double ta_sum = 0;
+    double vw_sum = 0;
+    int ta_n = 0;
+    int vw_n = 0;
+    double snowing_sum = 0;
+    int snowing_n = 0;
+    auto close = [&]() {
+        if (out.empty()) {
+            return;
+        }
+        Day& d = out.back();
+        if (ta_n > 0) {
+            d.ta_mean = ta_sum / ta_n;
+        }
+        if (vw_n > 0) {
+            d.vw_mean = vw_sum / vw_n;
+        }
+        if (d.new_snow > 0) {
+            if (snowing_n > 0) {
+                d.density = new_snow_density(snowing_sum / snowing_n);
+            } else if (d.ta_mean) {
+                d.density = new_snow_density(*d.ta_mean);
+            }
+        }
+        ta_sum = vw_sum = snowing_sum = 0;
+        ta_n = vw_n = snowing_n = 0;
+    };
+
+    std::optional<double> previous_hs;
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const Reading& r = records[i];
+        Minutes day = day_of(r.time);
+        if (out.empty() || out.back().day != day) {
+            close();
+            Day fresh{};
+            fresh.day = day;
+            out.push_back(fresh);
+        }
+        Day& d = out.back();
+        ++d.readings;
+        if (r.hs) {
+            d.hs = r.hs;
+            // Look back over this day and to the last snow height of the day before, so snow
+            // that fell yesterday is never counted again today.
+            double lowest = *r.hs;
+            for (std::size_t j = i; j-- > 0;) {
+                if (records[j].hs) {
+                    lowest = std::min(lowest, *records[j].hs);
+                    if (day_of(records[j].time) < day) {
+                        break;
+                    }
+                }
+            }
+            double rise = *r.hs - lowest;
+            if (rise >= options.noise_cm) {
+                d.new_snow = std::max(d.new_snow, rise);
+            }
+            if (previous_hs && *r.hs - *previous_hs > 0 && r.ta) {
+                snowing_sum += *r.ta;
+                ++snowing_n;
+            }
+            previous_hs = r.hs;
+        }
+        if (r.ta) {
+            widen(d.ta_min, d.ta_max, *r.ta);
+            ta_sum += *r.ta;
+            ++ta_n;
+        }
+        if (r.vw) {
+            raise(d.vw_max, *r.vw);
+            vw_sum += *r.vw;
+            ++vw_n;
+            if (*r.vw >= options.drift_wind) {
+                Minutes span = i + 1 < records.size() ? records[i + 1].time - r.time : 60;
+                d.drift_hours += static_cast<double>(std::min<Minutes>(span, 180)) / 60.0;
+            }
+        }
+        if (r.vwg) {
+            raise(d.gust_max, *r.vwg);
+        }
+    }
+    close();
+    return out;
+}
+
+std::optional<Storm> largest_three_days(const std::vector<Day>& days) {
+    std::optional<Storm> best;
+    for (std::size_t i = 0; i < days.size(); ++i) {
+        double sum = 0;
+        for (std::size_t j = i + 1; j-- > 0 && days[j].day > days[i].day - 3;) {
+            sum += days[j].new_snow;
+        }
+        if (!best || sum > best->new_snow) {
+            best = Storm{days[i].day, sum};
+        }
+    }
+    return best;
+}
+
+}  // namespace firn

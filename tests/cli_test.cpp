@@ -266,8 +266,8 @@ TEST_CASE("help for a command describes its options", "[cli]") {
     CHECK(r.status == 0);
     CHECK_THAT(r.out, StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] PIT\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
-    for (const char* name :
-         {"lemons", "load", "profile", "settle", "skier", "temperature", "tests", "thermal"}) {
+    for (const char* name : {"lemons", "load", "profile", "settle", "skier", "station",
+                             "temperature", "tests", "thermal"}) {
         INFO(name);
         auto h = run({name, "--help"});
         CHECK(h.status == 0);
@@ -307,4 +307,39 @@ TEST_CASE("the settle command shows each layer before and after", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("after 24 hours the surface falls"));
     CHECK(run({"settle", "--temperature", "3", "-"}, small_pit).status == 2);
     CHECK(run({"settle", "--hours", "-1", "-"}, small_pit).status == 2);
+}
+
+TEST_CASE("the station command sums each day", "[cli]") {
+    std::string csv =
+        "time,hs,ta,vw\n"
+        "2025-02-10 06:00,100,-4,3\n2025-02-10 18:00,100,-3,3\n"
+        "2025-02-11 06:00,112,-7,9\n2025-02-11 18:00,132,-8,10\n"
+        "2025-02-12 06:00,131,-11,4\n";
+    auto r = run({"station", "-"}, csv);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "  date         HS  HN24  density  water mm  TA min  TA max  wind  gust  drift h\n"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "  2025-02-11  132    32       71      22.6    -8.0    -7.0   9.5     -        6\n"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "  2025-02-12  131     0        -       0.0   -11.0   -11.0   4.0     -        0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("5 records from 2025-02-10 06:00 to 2025-02-12 06:00\n"));
+    CHECK_THAT(r.out, ContainsSubstring("new snow 32 cm holding 23 mm of water\n"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "most in three days: 32 cm up to 2025-02-11, enough to load slopes on its own\n"));
+}
+
+TEST_CASE("the station command reports a bad record and its line", "[cli]") {
+    auto r = run({"station", "-"}, "time,hs\n2025-02-10 06:00,1O0\n");
+    CHECK(r.status == 1);
+    CHECK(r.err == "firnline station: line 2: '1O0' is not a number\n");
+    CHECK(run({"station", "--drift-wind", "0", "-"}, "time\n").status == 2);
 }

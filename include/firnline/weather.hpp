@@ -1,0 +1,59 @@
+#pragma once
+
+#include <optional>
+#include <vector>
+
+#include "firnline/station.hpp"
+
+namespace firn {
+
+/// The density of freshly fallen snow in kg/m3 from the air temperature in C, by Hedstrom and
+/// Pomeroy (1998): 67.92 + 51.25 exp(T / 2.59) at or below freezing, and 119.17 + 20 T, at most
+/// 200, above it.
+double new_snow_density(double air_c);
+
+struct WeatherOptions {
+    /// The mean wind speed in m/s at which dry snow starts to drift. Li and Pomeroy (1997) found
+    /// 7.7 m/s on average for dry snow.
+    double drift_wind = 7.7;
+    /// A rise of the snow height smaller than this is taken as sensor noise, cm.
+    double noise_cm = 1.0;
+};
+
+/// One day of station records.
+struct Day {
+    Minutes day;  ///< days since 1970-01-01
+    int readings = 0;
+    std::optional<double> hs;       ///< the last snow height of the day, cm
+    double new_snow = 0;            ///< HN24, cm
+    std::optional<double> density;  ///< of the new snow, kg/m3, when there was any
+    std::optional<double> ta_min;
+    std::optional<double> ta_max;
+    std::optional<double> ta_mean;
+    std::optional<double> vw_mean;
+    std::optional<double> vw_max;
+    std::optional<double> gust_max;
+    double drift_hours = 0;  ///< hours with the wind at or above the drift speed
+
+    /// The water in the new snow, mm.
+    double new_water() const noexcept { return density ? new_snow * *density / 100.0 : 0; }
+};
+
+/// Sums the records day by day.
+///
+/// The new snow of a day (HN24) is the largest rise of the snow height above its lowest value
+/// since the last record of the day before, over every record of the day, so a storm across
+/// midnight is shared between the days and never counted twice. Settlement during a storm makes
+/// this a little less than a board would show. The new snow density comes from the mean air
+/// temperature over the records where the snow height rose. Each record stands for the time to the
+/// next one, at most three hours, when counting drift hours.
+std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions& options = {});
+
+/// The most new snow in any run of three days in a row, as cm, with the day the run ends on.
+struct Storm {
+    Minutes last_day;
+    double new_snow;
+};
+std::optional<Storm> largest_three_days(const std::vector<Day>& days);
+
+}  // namespace firn

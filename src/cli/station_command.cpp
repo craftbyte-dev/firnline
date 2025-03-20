@@ -1,0 +1,50 @@
+#include <format>
+
+#include "commands.hpp"
+#include "firnline/station.hpp"
+#include "firnline/table.hpp"
+#include "firnline/weather.hpp"
+
+namespace firn::cli {
+
+int station_command(Args& args, Streams& io) {
+    WeatherOptions options;
+    options.drift_wind = args.number("drift-wind").value_or(options.drift_wind);
+    auto files = args.finish(1, 1);
+    if (options.drift_wind <= 0) {
+        throw UsageError("--drift-wind must be above zero");
+    }
+    auto records = files[0] == "-" ? read_station(io.in) : read_station_file(files[0]);
+    if (records.empty()) {
+        io.out << "the station file has no records\n";
+        return 0;
+    }
+    auto days = daily(records, options);
+    Table t;
+    t.column("date", Table::Align::left).column("HS").column("HN24").column("density");
+    t.column("water mm").column("TA min").column("TA max").column("wind").column("gust");
+    t.column("drift h");
+    double total = 0;
+    double water = 0;
+    for (const auto& d : days) {
+        total += d.new_snow;
+        water += d.new_water();
+        t.row({format_date(d.day * 1440), fixed_or_dash(d.hs, 0), fixed(d.new_snow, 0),
+               fixed_or_dash(d.density, 0), fixed(d.new_water(), 1), fixed_or_dash(d.ta_min, 1),
+               fixed_or_dash(d.ta_max, 1), fixed_or_dash(d.vw_mean, 1),
+               fixed_or_dash(d.gust_max, 1), fixed(d.drift_hours, 0)});
+    }
+    t.print(io.out);
+    io.out << std::format("\n{} records from {} to {}\n", records.size(),
+                          format_time(records.front().time), format_time(records.back().time));
+    io.out << std::format("new snow {} cm holding {} mm of water\n", fixed(total, 0),
+                          fixed(water, 0));
+    if (auto storm = largest_three_days(days); storm && storm->new_snow > 0) {
+        io.out << std::format("most in three days: {} cm up to {}{}\n", fixed(storm->new_snow, 0),
+                              format_date(storm->last_day * 1440),
+                              storm->new_snow >= 30 ? ", enough to load slopes on its own" : "");
+    }
+    return 0;
+}
+
+}  // namespace firn::cli
