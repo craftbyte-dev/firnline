@@ -21,6 +21,7 @@ add_executable(firnline_tests
   pit_reader_test.cpp
   profile_test.cpp
   rating_test.cpp
+  runout_test.cpp
   settle_test.cpp
   skier_test.cpp
   station_test.cpp

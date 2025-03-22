@@ -27,10 +27,12 @@ add_library(firnline_core
   src/pit_reader.cpp
   src/profile.cpp
   src/rating.cpp
+  src/runout.cpp
   src/settle.cpp
   src/skier.cpp
   src/station.cpp
   src/table.cpp
+  src/terrain.cpp
   src/text.cpp
   src/thermal.cpp
   src/weather.cpp
@@ -47,6 +49,7 @@ add_library(firnline_cli
   src/cli/lemons_command.cpp
   src/cli/load_command.cpp
   src/cli/profile_command.cpp
+  src/cli/runout_command.cpp
   src/cli/settle_command.cpp
   src/cli/skier_command.cpp
   src/cli/station_command.cpp

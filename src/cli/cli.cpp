@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 9> commands{{
+constexpr std::array<Command, 10> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
@@ -34,6 +34,14 @@ constexpr std::array<Command, 9> commands{{
      "Prints the site and every layer from the surface down, with the stretches of the pit\n"
      "that no layer describes.\n",
      profile_command},
+    {"runout", "estimate how far an avalanche path runs with the alpha-beta model",
+     "firnline runout [--fit norway|A,B,SD] PATH.csv",
+     "Reads the long profile of a path as distance,elevation rows from the top down, finds\n"
+     "the beta point where it first flattens to 10 degrees and prints where lines at the\n"
+     "fitted alpha angle and one and two standard deviations either side meet the ground.\n\n"
+     "  --fit norway|A,B,SD   the regression alpha = A beta + B with residual SD; the\n"
+     "                        Norwegian fit 0.96, -1.4, 2.3 by default\n",
+     runout_command},
     {"settle", "settle the layers under their own weight",
      "firnline settle [--hours H] [--temperature C] PIT",
      "Thins each layer under the weight of the snow above it and by destructive\n"

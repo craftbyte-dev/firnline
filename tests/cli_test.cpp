@@ -343,3 +343,16 @@ TEST_CASE("the station command reports a bad record and its line", "[cli]") {
     CHECK(r.err == "firnline station: line 2: '1O0' is not a number\n");
     CHECK(run({"station", "--drift-wind", "0", "-"}, "time\n").status == 2);
 }
+
+TEST_CASE("the runout command prints the alpha-beta reach", "[cli]") {
+    std::string csv = "distance,elevation\n0,2000\n300,1790\n600,1617\n800,1583\n1500,1530\n";
+    auto r = run({"runout", "-"}, csv);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("beta point 600 m from the top at 1617 m, beta 32.6 deg\n"
+                                 "alpha 29.8 deg by Norway (Lied and Bakkehoi, 1980)\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  alpha - 2 sd   25.2       900       1575        300\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  alpha          29.8       696       1601         96\n"));
+    auto custom = run({"runout", "--fit", "1,0,1", "-"}, csv);
+    CHECK_THAT(custom.out, ContainsSubstring("alpha 32.6 deg by alpha = 1 beta +0, sd 1\n"));
+    CHECK(run({"runout", "--fit", "1,2", "-"}, csv).status == 2);
+}
