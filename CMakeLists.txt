@@ -24,6 +24,7 @@ add_library(firnline_core
   src/layer.cpp
   src/lemons.cpp
   src/load.cpp
+  src/pcm.cpp
   src/pit_reader.cpp
   src/profile.cpp
   src/rating.cpp
@@ -48,6 +49,7 @@ add_library(firnline_cli
   src/cli/common.cpp
   src/cli/lemons_command.cpp
   src/cli/load_command.cpp
+  src/cli/pcm_command.cpp
   src/cli/profile_command.cpp
   src/cli/runout_command.cpp
   src/cli/settle_command.cpp

@@ -356,3 +356,16 @@ TEST_CASE("the runout command prints the alpha-beta reach", "[cli]") {
     CHECK_THAT(custom.out, ContainsSubstring("alpha 32.6 deg by alpha = 1 beta +0, sd 1\n"));
     CHECK(run({"runout", "--fit", "1,2", "-"}, csv).status == 2);
 }
+
+TEST_CASE("the pcm command prints speed and pressure down the path", "[cli]") {
+    auto r = run({"pcm", "-"}, "distance,elevation\n0,1000\n300,790\n2000,790\n");
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("mu 0.25, M/D 1000 m, flow density 300 kg/m3\n\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "       300        790       43.3         563.4  uproots mature forest\n"));
+    CHECK_THAT(r.out, ContainsSubstring("stops 507 m from the top at 790 m\n"));
+    CHECK(run({"pcm", "--mu", "2", "-"}, "").status == 2);
+    CHECK(run({"pcm", "--md", "0", "-"}, "").status == 2);
+    CHECK(run({"pcm", "--density", "1000", "-"}, "").status == 2);
+}

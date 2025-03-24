@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 10> commands{{
+constexpr std::array<Command, 11> commands{{
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
@@ -30,6 +30,15 @@ constexpr std::array<Command, 10> commands{{
      "hand hardness and grain class.\n\n"
      "  --slope DEG   the slope angle; the pit's own slope by default, level ground without one\n",
      load_command},
+    {"pcm", "run an avalanche down a path with the PCM speed model",
+     "firnline pcm [--mu MU] [--md M] [--density KG/M3] PATH.csv",
+     "Runs the centre of mass of an avalanche from rest at the top of the path with the\n"
+     "Perla, Cheng and McClung model and prints its speed and impact pressure at each\n"
+     "point, what that pressure would damage, and where it stops.\n\n"
+     "  --mu MU          sliding friction; 0.25 by default\n"
+     "  --md M           mass to drag ratio in metres; 1000 by default\n"
+     "  --density KG/M3  flow density for impact pressure; 300 by default\n",
+     pcm_command},
     {"profile", "print the layers of a pit", "firnline profile PIT",
      "Prints the site and every layer from the surface down, with the stretches of the pit\n"
      "that no layer describes.\n",

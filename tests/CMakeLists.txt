@@ -18,6 +18,7 @@ add_executable(firnline_tests
   heat_test.cpp
   lemons_test.cpp
   load_test.cpp
+  pcm_test.cpp
   pit_reader_test.cpp
   profile_test.cpp
   rating_test.cpp
