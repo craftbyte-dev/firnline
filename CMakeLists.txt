@@ -21,6 +21,7 @@ add_library(firnline_core
   src/grain.cpp
   src/hardness.cpp
   src/heat.cpp
+  src/json.cpp
   src/layer.cpp
   src/lemons.cpp
   src/load.cpp

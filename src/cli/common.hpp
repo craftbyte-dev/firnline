@@ -7,6 +7,7 @@
 
 #include "args.hpp"
 #include "firnline/density.hpp"
+#include "firnline/json.hpp"
 #include "firnline/profile.hpp"
 
 namespace firn::cli {
@@ -25,6 +26,10 @@ std::string site_line(const Profile& p);
 
 /// The pit's name, date and observer, then the site line and a blank line.
 void print_heading(const Profile& p, std::ostream& out);
+
+/// Writes the "site" key and object: name, date, observer, elevation, aspect, slope, air
+/// temperature and snow height, with null for what was not recorded.
+void write_site(JsonWriter& w, const Profile& p);
 
 /// How a density was found, in a word.
 std::string_view source_name(DensitySource s);

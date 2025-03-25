@@ -16,6 +16,7 @@ add_executable(firnline_tests
   grain_test.cpp
   hardness_test.cpp
   heat_test.cpp
+  json_test.cpp
   lemons_test.cpp
   load_test.cpp
   pcm_test.cpp

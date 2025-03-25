@@ -9,9 +9,27 @@ namespace firn::cli {
 
 int load_command(Args& args, Streams& io) {
     auto given = args.number("slope");
+    bool json = args.flag("json");
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
     double slope = slope_for(p, given);
+    if (json) {
+        JsonWriter w(io.out);
+        w.begin_object();
+        write_site(w, p);
+        w.field("slope", slope).field("swe", total_swe(p)).field("bulk_density", bulk_density(p));
+        w.key("layers").begin_array();
+        for (const auto& row : load_table(p, slope)) {
+            w.begin_object().field("top", row.layer->top).field("bottom", row.layer->bottom);
+            w.field("density", row.density.kg_m3);
+            w.field("density_from", source_name(row.density.source)).field("swe", row.swe);
+            w.field("swe_above_base", row.bottom.swe).field("normal_pa", row.bottom.normal);
+            w.field("shear_pa", row.bottom.shear).end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
     print_heading(p, io.out);
     Table t;
     t.column("top").column("bottom").column("density").column("from", Table::Align::left);

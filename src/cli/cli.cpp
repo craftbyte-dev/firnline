@@ -24,11 +24,12 @@ constexpr std::array<Command, 11> commands{{
      "weakness that is worth a stability test.\n",
      lemons_command},
     {"load", "weigh each layer and the stress it puts on the snow below",
-     "firnline load [--slope DEG] PIT",
+     "firnline load [--slope DEG] [--json] PIT",
      "Prints each layer's density, where it came from, its water equivalent and the normal\n"
      "and shear stress at its base. Layers without a weighed density are estimated from\n"
      "hand hardness and grain class.\n\n"
-     "  --slope DEG   the slope angle; the pit's own slope by default, level ground without one\n",
+     "  --slope DEG   the slope angle; the pit's own slope by default, level ground without one\n"
+     "  --json        write the table as JSON\n",
      load_command},
     {"pcm", "run an avalanche down a path with the PCM speed model",
      "firnline pcm [--mu MU] [--md M] [--density KG/M3] PATH.csv",
@@ -39,9 +40,10 @@ constexpr std::array<Command, 11> commands{{
      "  --md M           mass to drag ratio in metres; 1000 by default\n"
      "  --density KG/M3  flow density for impact pressure; 300 by default\n",
      pcm_command},
-    {"profile", "print the layers of a pit", "firnline profile PIT",
+    {"profile", "print the layers of a pit", "firnline profile [--json] PIT",
      "Prints the site and every layer from the surface down, with the stretches of the pit\n"
-     "that no layer describes.\n",
+     "that no layer describes.\n\n"
+     "  --json   write the site, layers and gaps as JSON\n",
      profile_command},
     {"runout", "estimate how far an avalanche path runs with the alpha-beta model",
      "firnline runout [--fit norway|A,B,SD] PATH.csv",

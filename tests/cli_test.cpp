@@ -119,7 +119,7 @@ TEST_CASE("an unknown command is named", "[cli]") {
 TEST_CASE("every command explains itself with --help", "[cli]") {
     auto r = run({"profile", "--help"});
     CHECK(r.status == 0);
-    CHECK_THAT(r.out, StartsWith("usage: firnline profile PIT"));
+    CHECK_THAT(r.out, StartsWith("usage: firnline profile [--json] PIT"));
 }
 
 TEST_CASE("the profile command prints the site and every layer", "[cli]") {
@@ -147,7 +147,7 @@ TEST_CASE("problems in the pit file exit with status 1", "[cli]") {
 TEST_CASE("usage problems show the command's usage", "[cli]") {
     auto r = run({"profile"});
     CHECK(r.status == 2);
-    CHECK(r.err == "firnline profile: expected a file\nusage: firnline profile PIT\n");
+    CHECK(r.err == "firnline profile: expected a file\nusage: firnline profile [--json] PIT\n");
 }
 
 TEST_CASE("the load command weighs each layer", "[cli]") {
@@ -368,4 +368,29 @@ TEST_CASE("the pcm command prints speed and pressure down the path", "[cli]") {
     CHECK(run({"pcm", "--mu", "2", "-"}, "").status == 2);
     CHECK(run({"pcm", "--md", "0", "-"}, "").status == 2);
     CHECK(run({"pcm", "--density", "1000", "-"}, "").status == 2);
+}
+
+TEST_CASE("the profile command writes JSON", "[cli]") {
+    auto r = run({"profile", "--json", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("{\n  \"site\": {\n    \"name\": \"Ridge test\",\n"));
+    CHECK_THAT(r.out, ContainsSubstring("    \"observer\": null,\n"));
+    CHECK_THAT(r.out, ContainsSubstring("    \"aspect\": 0,\n"));
+    CHECK_THAT(r.out, ContainsSubstring("      \"grain\": \"FC\",\n      \"secondary\": null,\n"
+                                        "      \"size\": {\n        \"smallest\": 1,\n"
+                                        "        \"largest\": 1.5\n      },\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\"code\": \"4F\",\n        \"index\": 2\n"));
+    CHECK_THAT(r.out, ContainsSubstring("      \"comment\": \"new snow\"\n"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "  \"gaps\": [\n    {\n      \"top\": 52,\n      \"bottom\": 50\n    }\n  ]\n}\n"));
+}
+
+TEST_CASE("the load command writes JSON", "[cli]") {
+    auto r = run({"load", "--json", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  \"slope\": 33,\n  \"swe\": 195,\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\"density_from\": \"weighed\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"swe_above_base\": 55.4"));
 }

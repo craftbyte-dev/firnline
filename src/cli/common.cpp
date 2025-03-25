@@ -51,6 +51,25 @@ void print_heading(const Profile& p, std::ostream& out) {
     out << title << '\n' << site_line(p) << "\n\n";
 }
 
+void write_site(JsonWriter& w, const Profile& p) {
+    const Site& s = p.site();
+    auto text_or_null = [&](std::string_view k, const std::string& v) {
+        w.key(k);
+        if (v.empty()) {
+            w.null();
+        } else {
+            w.value(v);
+        }
+    };
+    w.key("site").begin_object();
+    text_or_null("name", s.name);
+    text_or_null("date", s.date);
+    text_or_null("observer", s.observer);
+    w.field("elevation", s.elevation).field("aspect", s.aspect).field("slope", s.slope);
+    w.field("air_temperature", s.air_temperature).field("hs", p.height());
+    w.end_object();
+}
+
 std::string_view source_name(DensitySource s) {
     switch (s) {
         case DensitySource::measured:

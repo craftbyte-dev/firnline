@@ -5,9 +5,59 @@
 
 namespace firn::cli {
 
+namespace {
+
+void write_json(const Profile& p, std::ostream& out) {
+    JsonWriter w(out);
+    w.begin_object();
+    write_site(w, p);
+    w.key("layers").begin_array();
+    for (const auto& l : p.layers()) {
+        w.begin_object();
+        w.field("top", l.top).field("bottom", l.bottom).field("grain", l.form.code());
+        w.key("secondary");
+        if (l.secondary) {
+            w.value(l.secondary->code());
+        } else {
+            w.null();
+        }
+        w.key("size");
+        if (l.size) {
+            w.begin_object().field("smallest", l.size->smallest).field("largest", l.size->largest);
+            w.end_object();
+        } else {
+            w.null();
+        }
+        w.key("hardness");
+        if (l.hardness) {
+            w.begin_object().field("code", l.hardness->code()).field("index", l.hardness->index());
+            w.end_object();
+        } else {
+            w.null();
+        }
+        w.field("density", l.density).field("wetness", l.wetness.code());
+        w.field("comment", l.comment).end_object();
+    }
+    w.end_array();
+    w.key("gaps").begin_array();
+    for (const auto& g : p.gaps()) {
+        w.begin_object().field("top", g.top).field("bottom", g.bottom).end_object();
+    }
+    w.end_array();
+    w.end_object();
+    w.finish();
+}
+
+}  // namespace
+
 int profile_command(Args& args, Streams& io) {
+    bool json = args.flag("json");
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
+    if (json) {
+        write_json(p, io.out);
+        return 0;
+    }
     print_heading(p, io.out);
     Table t;
     t.column("top").column("bottom").column("depth");
