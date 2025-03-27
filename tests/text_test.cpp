@@ -1,8 +1,10 @@
 #include "firnline/text.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "firnline/error.hpp"
+#include "firnline/lines.hpp"
 
 namespace text = firn::text;
 
@@ -70,4 +72,21 @@ TEST_CASE("input errors name the line they came from", "[text]") {
     firn::InputError bare("no layers");
     CHECK(std::string(bare.what()) == "no layers");
     CHECK(bare.line() == 0);
+}
+
+TEST_CASE("documents split into numbered lines", "[text]") {
+    std::string doc = std::string("\xEF\xBB\xBF", 3) + "first\r\n\nthird";
+    auto lines = text::lines(doc);
+    REQUIRE(lines.size() == 3);
+    CHECK(lines[0].number == 1);
+    CHECK(lines[0].text == "first\r");
+    CHECK(lines[1].text.empty());
+    CHECK(lines[2].number == 3);
+    CHECK(lines[2].text == "third");
+    CHECK(text::lines("").empty());
+    CHECK(text::lines("one\n").size() == 1);
+}
+
+TEST_CASE("a file that cannot be opened is an input error", "[text]") {
+    CHECK_THROWS_WITH(text::read_file("no/such/file.txt"), "cannot open no/such/file.txt");
 }

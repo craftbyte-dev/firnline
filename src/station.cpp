@@ -2,10 +2,9 @@
 
 #include <array>
 #include <format>
-#include <fstream>
-#include <iterator>
 
 #include "firnline/error.hpp"
+#include "firnline/lines.hpp"
 #include "firnline/text.hpp"
 
 namespace firn {
@@ -137,19 +136,9 @@ std::string format_time(Minutes t) {
 std::vector<Reading> parse_station(std::string_view all) {
     std::vector<Reading> out;
     std::vector<Column> columns;
-    int line = 0;
-    std::size_t start = 0;
-    if (all.size() >= 3 && static_cast<unsigned char>(all[0]) == 0xEF &&
-        static_cast<unsigned char>(all[1]) == 0xBB && static_cast<unsigned char>(all[2]) == 0xBF) {
-        start = 3;
-    }
-    while (start < all.size()) {
-        auto end = all.find('\n', start);
-        std::string_view raw =
-            all.substr(start, end == std::string_view::npos ? all.size() - start : end - start);
-        start = end == std::string_view::npos ? all.size() : end + 1;
-        ++line;
-        std::string_view s = text::trim(raw);
+    for (const auto& l : text::lines(all)) {
+        int line = l.number;
+        std::string_view s = text::trim(l.text);
         if (s.empty() || s.front() == '#') {
             continue;
         }
@@ -225,16 +214,11 @@ std::vector<Reading> parse_station(std::string_view all) {
 }
 
 std::vector<Reading> read_station(std::istream& in) {
-    std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return parse_station(all);
+    return parse_station(text::read_all(in));
 }
 
 std::vector<Reading> read_station_file(const std::filesystem::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        throw InputError("cannot open " + path.string());
-    }
-    return read_station(in);
+    return parse_station(text::read_file(path));
 }
 
 }  // namespace firn

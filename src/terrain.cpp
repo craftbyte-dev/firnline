@@ -2,13 +2,12 @@
 
 #include <cmath>
 #include <format>
-#include <fstream>
-#include <iterator>
 #include <numbers>
 #include <string>
 #include <utility>
 
 #include "firnline/error.hpp"
+#include "firnline/lines.hpp"
 #include "firnline/text.hpp"
 
 namespace firn {
@@ -61,15 +60,9 @@ std::optional<double> Path::first_flattening(double degrees) const {
 Path parse_path(std::string_view all) {
     std::vector<PathPoint> points;
     bool header = false;
-    int line = 0;
-    std::size_t start = 0;
-    while (start < all.size()) {
-        auto end = all.find('\n', start);
-        std::string_view raw =
-            all.substr(start, end == std::string_view::npos ? all.size() - start : end - start);
-        start = end == std::string_view::npos ? all.size() : end + 1;
-        ++line;
-        std::string_view s = text::strip_comment(raw);
+    for (const auto& l : text::lines(all)) {
+        int line = l.number;
+        std::string_view s = text::strip_comment(l.text);
         if (s.empty()) {
             continue;
         }
@@ -96,16 +89,11 @@ Path parse_path(std::string_view all) {
 }
 
 Path read_path(std::istream& in) {
-    std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return parse_path(all);
+    return parse_path(text::read_all(in));
 }
 
 Path read_path_file(const std::filesystem::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        throw InputError("cannot open " + path.string());
-    }
-    return read_path(in);
+    return parse_path(text::read_file(path));
 }
 
 }  // namespace firn

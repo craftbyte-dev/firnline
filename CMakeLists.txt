@@ -24,6 +24,7 @@ add_library(firnline_core
   src/json.cpp
   src/layer.cpp
   src/lemons.cpp
+  src/lines.cpp
   src/load.cpp
   src/pcm.cpp
   src/pit_reader.cpp

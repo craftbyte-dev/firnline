@@ -1,14 +1,12 @@
 #include "firnline/pit_reader.hpp"
 
 #include <algorithm>
-#include <fstream>
-#include <iterator>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <vector>
 
 #include "firnline/error.hpp"
+#include "firnline/lines.hpp"
 #include "firnline/text.hpp"
 
 namespace firn {
@@ -147,37 +145,25 @@ struct Reader {
     }
 
     void read(std::string_view all) {
-        if (all.size() >= 3 && static_cast<unsigned char>(all[0]) == 0xEF &&
-            static_cast<unsigned char>(all[1]) == 0xBB &&
-            static_cast<unsigned char>(all[2]) == 0xBF) {
-            all.remove_prefix(3);
-        }
-        std::size_t start = 0;
-        while (start <= all.size()) {
-            auto end = all.find('\n', start);
-            std::string_view raw =
-                all.substr(start, end == std::string_view::npos ? all.size() - start : end - start);
-            ++line;
-            std::string_view s = text::strip_comment(raw);
-            if (!s.empty()) {
-                if (s.front() == '[' && s.back() == ']') {
-                    header(s);
-                } else if (section == Section::site) {
-                    site_line(s);
-                } else if (section == Section::layers) {
-                    layer_line(s);
-                } else if (section == Section::temperatures) {
-                    temperature_line(s);
-                } else if (section == Section::tests) {
-                    tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
-                } else {
-                    fail("expected a section such as [site] or [layers] first");
-                }
+        for (const auto& l : text::lines(all)) {
+            line = l.number;
+            std::string_view s = text::strip_comment(l.text);
+            if (s.empty()) {
+                continue;
             }
-            if (end == std::string_view::npos) {
-                break;
+            if (s.front() == '[' && s.back() == ']') {
+                header(s);
+            } else if (section == Section::site) {
+                site_line(s);
+            } else if (section == Section::layers) {
+                layer_line(s);
+            } else if (section == Section::temperatures) {
+                temperature_line(s);
+            } else if (section == Section::tests) {
+                tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
+            } else {
+                fail("expected a section such as [site] or [layers] first");
             }
-            start = end + 1;
         }
     }
 };
@@ -201,16 +187,11 @@ Profile parse_pit(std::string_view text) {
 }
 
 Profile read_pit(std::istream& in) {
-    std::string all((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return parse_pit(all);
+    return parse_pit(text::read_all(in));
 }
 
 Profile read_pit_file(const std::filesystem::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        throw InputError("cannot open " + path.string());
-    }
-    return read_pit(in);
+    return parse_pit(text::read_file(path));
 }
 
 }  // namespace firn
