@@ -16,6 +16,7 @@ option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(cmake/Warnings.cmake)
 
 add_library(firnline_core
+  src/check.cpp
   src/density.cpp
   src/field_tests.cpp
   src/grain.cpp
@@ -47,6 +48,7 @@ firnline_warnings(firnline_core)
 
 add_library(firnline_cli
   src/cli/args.cpp
+  src/cli/check_command.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/lemons_command.cpp

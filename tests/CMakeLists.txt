@@ -10,6 +10,7 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(firnline_tests
+  check_test.cpp
   cli_test.cpp
   density_test.cpp
   field_tests_test.cpp

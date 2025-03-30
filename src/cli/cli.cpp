@@ -16,7 +16,13 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 11> commands{{
+constexpr std::array<Command, 12> commands{{
+    {"check", "look over pits for readings that contradict each other", "firnline check PIT...",
+     "Reports snow warmer than freezing, wet layers in cold snow, densities that do not fit\n"
+     "their hardness, odd grains, tests that cannot be used as recorded and stretches no\n"
+     "layer describes. Exits with 3 when there is something to look at and 1 when a pit\n"
+     "cannot be read.\n",
+     check_command},
     {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"

@@ -17,6 +17,7 @@ struct Command {
     int (*run)(Args&, Streams&);
 };
 
+int check_command(Args& args, Streams& io);
 int lemons_command(Args& args, Streams& io);
 int load_command(Args& args, Streams& io);
 int pcm_command(Args& args, Streams& io);

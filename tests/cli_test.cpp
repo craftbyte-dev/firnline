@@ -394,3 +394,18 @@ TEST_CASE("the load command writes JSON", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("\"density_from\": \"weighed\""));
     CHECK_THAT(r.out, ContainsSubstring("\"swe_above_base\": 55.4"));
 }
+
+TEST_CASE("the check command exits with 3 when it finds something", "[cli]") {
+    auto r = run({"check", "-"}, small_pit);
+    CHECK(r.status == 3);
+    CHECK(r.out == "-: no layer describes 52 to 50 cm\n1 thing to look at\n");
+    auto clean = run({"check", "-"}, "[layers]\n50 0 RG 1 1F 250 D\n");
+    CHECK(clean.status == 0);
+    CHECK(clean.out == "-: ok\n");
+}
+
+TEST_CASE("the check command reports a pit it cannot read and goes on", "[cli]") {
+    auto r = run({"check", "no/such/pit.pit", "-"}, "[layers]\n50 0 RG 1 1F 250 D\n");
+    CHECK(r.status == 1);
+    CHECK(r.out == "no/such/pit.pit: cannot be read: cannot open no/such/pit.pit\n-: ok\n");
+}
