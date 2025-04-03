@@ -146,3 +146,43 @@ TEST_CASE("pit files read from streams", "[reader]") {
     CHECK(p.layers()[0].form.name() == "melt freeze crust");
     CHECK(p.layers()[0].wetness.is_dry() == false);
 }
+
+TEST_CASE("pits measured from the surface read as depths", "[reader]") {
+    auto p = parse_pit(R"([site]
+hs = 120
+measured = from surface
+[layers]
+0  20  PP 1 F  80  D
+20 55  RG 1 1F 230 D
+55 120 FC 2 4F 260 D
+[temperatures]
+0   -9
+100 -2
+[tests]
+ECTP12 down 55
+)");
+    REQUIRE(p.layers().size() == 3);
+    CHECK(p.layers()[0].top == 120);
+    CHECK(p.layers()[0].bottom == 100);
+    CHECK(p.layers()[2].top == 65);
+    CHECK(p.layers()[2].bottom == 0);
+    CHECK(p.temperatures()[0].height == 120);
+    CHECK(p.temperatures()[1].height == 20);
+    CHECK(p.tests()[0].height == 65.0);
+    CHECK(p.layer_at(65)->form.code() == "FC");
+    CHECK(p.site().measured_from_surface);
+    CHECK_FALSE(parse_pit(marmottes).site().measured_from_surface);
+}
+
+TEST_CASE("a pit measured from the surface must say how deep the snow is", "[reader]") {
+    CHECK(expect_error("[site]\nmeasured = from surface\n[layers]\n0 20 PP 1 F 80 D\n") ==
+          "a pit measured from the surface needs its hs");
+    CHECK(expect_error("[site]\nmeasured = sideways\n") ==
+          "line 2: measured is 'from ground' or 'from surface'");
+}
+
+TEST_CASE("a layer written bottom first from the surface is still refused", "[reader]") {
+    CHECK_THAT(
+        expect_error("[site]\nhs = 50\nmeasured = from surface\n[layers]\n20 0 PP 1 F 80 D\n"),
+        ContainsSubstring("has its top at or below its bottom"));
+}

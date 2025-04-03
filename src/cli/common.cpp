@@ -67,6 +67,7 @@ void write_site(JsonWriter& w, const Profile& p) {
     text_or_null("observer", s.observer);
     w.field("elevation", s.elevation).field("aspect", s.aspect).field("slope", s.slope);
     w.field("air_temperature", s.air_temperature).field("hs", p.height());
+    w.field("measured", s.measured_from_surface ? "from surface" : "from ground");
     w.end_object();
 }
 

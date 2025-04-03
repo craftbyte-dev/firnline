@@ -18,6 +18,7 @@ enum class Section { none, site, layers, temperatures, tests };
 struct Reader {
     Site site;
     std::optional<double> hs;
+    bool from_surface = false;
     std::vector<Layer> layers;
     std::vector<TemperaturePoint> temperatures;
     std::vector<StabilityTest> tests;
@@ -91,6 +92,14 @@ struct Reader {
             site.air_temperature = number(value, "air temperature");
         } else if (key == "hs") {
             hs = number(value, "hs");
+        } else if (key == "measured") {
+            if (text::iequals(value, "from surface")) {
+                from_surface = true;
+            } else if (text::iequals(value, "from ground")) {
+                from_surface = false;
+            } else {
+                fail("measured is 'from ground' or 'from surface'");
+            }
         } else {
             fail("unknown key '" + key + "' in [site]");
         }
@@ -170,11 +179,37 @@ struct Reader {
 
 }  // namespace
 
+namespace {
+
+/// Turns depths below the surface into heights above the ground for a pit recorded from the top
+/// down, where a layer's first column is the depth of its top and the second that of its bottom.
+void flip(Reader& r) {
+    if (!r.hs) {
+        throw InputError("a pit measured from the surface needs its hs");
+    }
+    double hs = *r.hs;
+    for (auto& l : r.layers) {
+        double top = hs - l.top;
+        double bottom = hs - l.bottom;
+        l.top = top;
+        l.bottom = bottom;
+    }
+    for (auto& t : r.temperatures) {
+        t.height = hs - t.height;
+    }
+}
+
+}  // namespace
+
 Profile parse_pit(std::string_view text) {
     Reader r;
     r.read(text);
     if (r.layers.empty()) {
         throw InputError("the pit file has no layers");
+    }
+    if (r.from_surface) {
+        flip(r);
+        r.site.measured_from_surface = true;
     }
     double height = r.hs.value_or(0);
     if (!r.hs) {

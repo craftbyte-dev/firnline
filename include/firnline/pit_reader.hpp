@@ -33,8 +33,11 @@ namespace firn {
 ///     CT14 SP down 27
 ///     PST 35/100 End down 27
 ///
-/// Heights are in cm above the ground. A '-' marks a value that was not recorded. Anything after
-/// a '#' is a comment. Without an hs line the snow height is the top of the highest layer.
+/// Heights are in cm above the ground. A pit with "measured = from surface" in [site] gives
+/// depths below the surface instead, for its layers and temperatures, and needs an hs line;
+/// each layer then runs from the depth of its top to the depth of its bottom. A '-' marks a
+/// value that was not recorded. Anything after a '#' is a comment. Without an hs line the snow
+/// height is the top of the highest layer.
 /// Throws InputError naming the line of the first problem.
 Profile parse_pit(std::string_view text);
 

@@ -26,6 +26,9 @@ struct Site {
     std::optional<double> aspect;           ///< degrees clockwise from north
     std::optional<double> slope;            ///< degrees from horizontal
     std::optional<double> air_temperature;  ///< degrees Celsius
+    /// Whether the observer measured down from the surface rather than up from the ground. The
+    /// profile always holds heights above the ground; this only records how they were taken.
+    bool measured_from_surface = false;
 };
 
 /// A snow temperature reading at a height above the ground.
