@@ -37,6 +37,12 @@ struct TemperaturePoint {
     double celsius;  ///< degrees Celsius
 };
 
+/// What was measured in a pit besides its layers.
+struct Observations {
+    std::vector<TemperaturePoint> temperatures;
+    std::vector<StabilityTest> tests;
+};
+
 /// A snow pit: the site, the total snow height and the layers from the surface down.
 class Profile {
   public:
@@ -46,8 +52,7 @@ class Profile {
     /// allowed, since observers often skip a thin stretch, and are listed by gaps(). A test
     /// located by its depth below the surface is given the matching height above the ground.
     /// Throws InputError when the pit does not fit together.
-    Profile(Site site, double height, std::vector<Layer> layers,
-            std::vector<TemperaturePoint> temperatures = {}, std::vector<StabilityTest> tests = {});
+    Profile(Site site, double height, std::vector<Layer> layers, Observations observations = {});
 
     const Site& site() const noexcept { return site_; }
 
@@ -58,10 +63,12 @@ class Profile {
     const std::vector<Layer>& layers() const noexcept { return layers_; }
 
     /// The temperature readings from the surface down.
-    const std::vector<TemperaturePoint>& temperatures() const noexcept { return temperatures_; }
+    const std::vector<TemperaturePoint>& temperatures() const noexcept {
+        return observations_.temperatures;
+    }
 
     /// The stability tests in the order they were recorded.
-    const std::vector<StabilityTest>& tests() const noexcept { return tests_; }
+    const std::vector<StabilityTest>& tests() const noexcept { return observations_.tests; }
 
     /// Depth below the surface in cm of a height above the ground.
     double depth_of(double height) const noexcept { return height_ - height; }
@@ -77,11 +84,14 @@ class Profile {
     std::vector<Gap> gaps() const;
 
   private:
+    void fit_layers();
+    void fit_temperatures();
+    void place_tests();
+
     Site site_;
     double height_;
     std::vector<Layer> layers_;
-    std::vector<TemperaturePoint> temperatures_;
-    std::vector<StabilityTest> tests_;
+    Observations observations_;
 };
 
 }  // namespace firn

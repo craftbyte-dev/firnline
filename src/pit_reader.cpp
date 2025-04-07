@@ -20,8 +20,7 @@ struct Reader {
     std::optional<double> hs;
     bool from_surface = false;
     std::vector<Layer> layers;
-    std::vector<TemperaturePoint> temperatures;
-    std::vector<StabilityTest> tests;
+    Observations observations;
     Section section = Section::none;
     int line = 0;
 
@@ -150,7 +149,7 @@ struct Reader {
         if (f.size() != 2) {
             fail("a temperature reading is a height and a temperature");
         }
-        temperatures.push_back({number(f[0], "height"), number(f[1], "temperature")});
+        observations.temperatures.push_back({number(f[0], "height"), number(f[1], "temperature")});
     }
 
     void read(std::string_view all) {
@@ -169,7 +168,7 @@ struct Reader {
             } else if (section == Section::temperatures) {
                 temperature_line(s);
             } else if (section == Section::tests) {
-                tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
+                observations.tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
             } else {
                 fail("expected a section such as [site] or [layers] first");
             }
@@ -194,7 +193,7 @@ void flip(Reader& r) {
         l.top = top;
         l.bottom = bottom;
     }
-    for (auto& t : r.temperatures) {
+    for (auto& t : r.observations.temperatures) {
         t.height = hs - t.height;
     }
 }
@@ -217,8 +216,7 @@ Profile parse_pit(std::string_view text) {
             height = std::max(height, l.top);
         }
     }
-    return Profile(std::move(r.site), height, std::move(r.layers), std::move(r.temperatures),
-                   std::move(r.tests));
+    return Profile(std::move(r.site), height, std::move(r.layers), std::move(r.observations));
 }
 
 Profile read_pit(std::istream& in) {

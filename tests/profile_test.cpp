@@ -1,6 +1,7 @@
 #include "firnline/profile.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "firnline/error.hpp"
 
@@ -16,6 +17,18 @@ Layer layer(double top, double bottom, const char* form = "RG") {
     l.top = top;
     l.bottom = bottom;
     return l;
+}
+
+firn::Observations readings(std::vector<firn::TemperaturePoint> t) {
+    firn::Observations o;
+    o.temperatures = std::move(t);
+    return o;
+}
+
+firn::Observations tests(std::vector<firn::StabilityTest> t) {
+    firn::Observations o;
+    o.tests = std::move(t);
+    return o;
 }
 
 }  // namespace
@@ -116,10 +129,23 @@ TEST_CASE("overlapping layers are refused with both heights named", "[profile]")
 }
 
 TEST_CASE("temperature readings must lie within the snowpack", "[profile]") {
-    Profile p({}, 100, {layer(100, 0)}, {{0, -0.5}, {100, -8}, {50, -3}});
+    Profile p({}, 100, {layer(100, 0)}, readings({{0, -0.5}, {100, -8}, {50, -3}}));
     REQUIRE(p.temperatures().size() == 3);
     CHECK(p.temperatures()[0].height == 100);
     CHECK(p.temperatures()[2].height == 0);
-    CHECK_THROWS_AS(Profile({}, 100, {layer(100, 0)}, {{120, -5}}), firn::InputError);
-    CHECK_THROWS_AS(Profile({}, 100, {layer(100, 0)}, {{50, -5}, {50, -4}}), firn::InputError);
+    CHECK_THROWS_AS(Profile({}, 100, {layer(100, 0)}, readings({{120, -5}})), firn::InputError);
+    CHECK_THROWS_AS(Profile({}, 100, {layer(100, 0)}, readings({{50, -5}, {50, -4}})),
+                    firn::InputError);
+}
+
+TEST_CASE("tests located by depth are placed by height", "[profile]") {
+    firn::StabilityTest by_depth = firn::StabilityTest::parse("ECTP10 down 30");
+    firn::StabilityTest by_height = firn::StabilityTest::parse("CT12 SP at 30");
+    Profile p({}, 100, {layer(100, 0)}, tests({by_depth, by_height}));
+    CHECK(p.tests()[0].height == 70.0);
+    CHECK(p.tests()[1].height == 30.0);
+    firn::StabilityTest both = by_depth;
+    both.height = 40;
+    CHECK_THROWS_WITH(Profile({}, 100, {layer(100, 0)}, tests({both})),
+                      "the ECTP10 failure is given both a depth and a height that do not agree");
 }

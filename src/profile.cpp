@@ -42,52 +42,61 @@ std::string_view compass_point(double degrees) {
     return points[i];
 }
 
-Profile::Profile(Site site, double height, std::vector<Layer> layers,
-                 std::vector<TemperaturePoint> temperatures, std::vector<StabilityTest> tests)
+Profile::Profile(Site site, double height, std::vector<Layer> layers, Observations observations)
     : site_(std::move(site)),
       height_(height),
       layers_(std::move(layers)),
-      temperatures_(std::move(temperatures)),
-      tests_(std::move(tests)) {
+      observations_(std::move(observations)) {
     if (!(height_ > 0)) {
         throw InputError("the snow height must be above zero, not " + cm(height_));
     }
+    fit_layers();
+    fit_temperatures();
+    place_tests();
+}
+
+void Profile::fit_layers() {
     if (layers_.empty()) {
         throw InputError("the pit has no layers");
     }
     std::stable_sort(layers_.begin(), layers_.end(),
                      [](const Layer& a, const Layer& b) { return a.top > b.top; });
+    const Layer* above = nullptr;
     for (const auto& layer : layers_) {
+        std::string span = "the layer from " + cm(layer.top) + " to " + cm(layer.bottom);
         if (layer.top <= layer.bottom) {
-            throw InputError("the layer from " + cm(layer.top) + " to " + cm(layer.bottom) +
-                             " has its top at or below its bottom");
+            throw InputError(span + " has its top at or below its bottom");
         }
         if (layer.bottom < 0 || layer.top > height_) {
-            throw InputError("the layer from " + cm(layer.top) + " to " + cm(layer.bottom) +
-                             " lies outside the snowpack of " + cm(height_));
+            throw InputError(span + " lies outside the snowpack of " + cm(height_));
         }
-    }
-    for (std::size_t i = 1; i < layers_.size(); ++i) {
-        if (layers_[i].top > layers_[i - 1].bottom) {
-            throw InputError("the layer from " + cm(layers_[i].top) + " to " +
-                             cm(layers_[i].bottom) + " overlaps the one above it, which ends at " +
-                             cm(layers_[i - 1].bottom));
+        if (above != nullptr && layer.top > above->bottom) {
+            throw InputError(span + " overlaps the one above it, which ends at " +
+                             cm(above->bottom));
         }
+        above = &layer;
     }
+}
+
+void Profile::fit_temperatures() {
+    auto& readings = observations_.temperatures;
     std::stable_sort(
-        temperatures_.begin(), temperatures_.end(),
+        readings.begin(), readings.end(),
         [](const TemperaturePoint& a, const TemperaturePoint& b) { return a.height > b.height; });
-    for (std::size_t i = 0; i < temperatures_.size(); ++i) {
-        const auto& t = temperatures_[i];
+    for (std::size_t i = 0; i < readings.size(); ++i) {
+        const auto& t = readings[i];
         if (t.height < 0 || t.height > height_) {
             throw InputError("the temperature reading at " + cm(t.height) +
                              " lies outside the snowpack of " + cm(height_));
         }
-        if (i > 0 && t.height == temperatures_[i - 1].height) {
+        if (i > 0 && t.height == readings[i - 1].height) {
             throw InputError("two temperature readings at " + cm(t.height));
         }
     }
-    for (auto& test : tests_) {
+}
+
+void Profile::place_tests() {
+    for (auto& test : observations_.tests) {
         if (test.depth && !test.height) {
             test.height = height_ - *test.depth;
         }
