@@ -411,3 +411,15 @@ TEST_CASE("the check command reports a pit it cannot read and goes on", "[cli]")
     CHECK(r.status == 1);
     CHECK(r.out == "no/such/pit.pit: cannot be read: cannot open no/such/pit.pit\n-: ok\n");
 }
+
+TEST_CASE("the ram command sets ram hardness beside the recorded one", "[cli]") {
+    std::string pit = std::string(small_pit) + "[ram]\n0 0 10\n3 20 22\n6 40 40\n";
+    auto r = run({"ram", "-"}, pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  from  to  resistance N  hand  recorded\n"));
+    CHECK_THAT(r.out, ContainsSubstring("     0  10            20  F     F PP\n"));
+    CHECK_THAT(r.out, ContainsSubstring("    10  22            69  4F-   F PP\n"
+                                        "    22  40           150  4F+   1F RG\n"));
+    auto none = run({"ram", "-"}, small_pit);
+    CHECK_THAT(none.out, ContainsSubstring("no ram profile was recorded"));
+}

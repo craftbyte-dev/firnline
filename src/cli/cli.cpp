@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 12> commands{{
+constexpr std::array<Command, 13> commands{{
     {"check", "look over pits for readings that contradict each other", "firnline check PIT...",
      "Reports snow warmer than freezing, wet layers in cold snow, densities that do not fit\n"
      "their hardness, odd grains, tests that cannot be used as recorded and stretches no\n"
@@ -51,6 +51,11 @@ constexpr std::array<Command, 12> commands{{
      "that no layer describes.\n\n"
      "  --json   write the site, layers and gaps as JSON\n",
      profile_command},
+    {"ram", "turn a ram penetrometer profile into resistance and hardness", "firnline ram PIT",
+     "Works out the ram resistance of each step of the [ram] section from the hammer and\n"
+     "tube masses, the drops, the fall and the depth gained, and sets the hand hardness it\n"
+     "suggests beside the hardness recorded for the layer.\n",
+     ram_command},
     {"runout", "estimate how far an avalanche path runs with the alpha-beta model",
      "firnline runout [--fit norway|A,B,SD] PATH.csv",
      "Reads the long profile of a path as distance,elevation rows from the top down, finds\n"

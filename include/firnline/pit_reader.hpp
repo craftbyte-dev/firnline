@@ -33,6 +33,13 @@ namespace firn {
 ///     CT14 SP down 27
 ///     PST 35/100 End down 27
 ///
+///     [ram]
+///     hammer = 1
+///     tube = 1
+///     # drops fall depth
+///     0 0 12
+///     3 20 25
+///
 /// Heights are in cm above the ground. A pit with "measured = from surface" in [site] gives
 /// depths below the surface instead, for its layers and temperatures, and needs an hs line;
 /// each layer then runs from the depth of its top to the depth of its bottom. A '-' marks a

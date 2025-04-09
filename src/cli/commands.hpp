@@ -22,6 +22,7 @@ int lemons_command(Args& args, Streams& io);
 int load_command(Args& args, Streams& io);
 int pcm_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);
+int ram_command(Args& args, Streams& io);
 int runout_command(Args& args, Streams& io);
 int settle_command(Args& args, Streams& io);
 int skier_command(Args& args, Streams& io);

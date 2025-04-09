@@ -53,6 +53,31 @@ Profile::Profile(Site site, double height, std::vector<Layer> layers, Observatio
     fit_layers();
     fit_temperatures();
     place_tests();
+    fit_ram();
+}
+
+void Profile::fit_ram() const {
+    if (!observations_.ram) {
+        return;
+    }
+    const auto& ram = *observations_.ram;
+    if (!(ram.hammer_kg > 0) || ram.tube_kg < 0) {
+        throw InputError("a ram profile needs a hammer heavier than nothing");
+    }
+    double above = 0;
+    for (const auto& s : ram.steps) {
+        if (s.drops < 0 || s.fall_cm < 0 || (s.drops > 0 && !(s.fall_cm > 0))) {
+            throw InputError("a ram step needs a count of drops and a fall above zero");
+        }
+        if (s.depth_cm < above) {
+            throw InputError("the ram went from " + cm(above) + " back up to " + cm(s.depth_cm));
+        }
+        if (s.depth_cm > height_) {
+            throw InputError("the ram reached " + cm(s.depth_cm) + ", below the snowpack of " +
+                             cm(height_));
+        }
+        above = s.depth_cm;
+    }
 }
 
 void Profile::fit_layers() {

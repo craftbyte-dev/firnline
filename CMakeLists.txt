@@ -30,6 +30,7 @@ add_library(firnline_core
   src/pcm.cpp
   src/pit_reader.cpp
   src/profile.cpp
+  src/ram.cpp
   src/rating.cpp
   src/runout.cpp
   src/settle.cpp
@@ -55,6 +56,7 @@ add_library(firnline_cli
   src/cli/load_command.cpp
   src/cli/pcm_command.cpp
   src/cli/profile_command.cpp
+  src/cli/ram_command.cpp
   src/cli/runout_command.cpp
   src/cli/settle_command.cpp
   src/cli/skier_command.cpp

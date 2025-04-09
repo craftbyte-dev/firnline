@@ -7,6 +7,7 @@
 
 #include "firnline/field_tests.hpp"
 #include "firnline/layer.hpp"
+#include "firnline/ram.hpp"
 
 namespace firn {
 
@@ -41,6 +42,7 @@ struct TemperaturePoint {
 struct Observations {
     std::vector<TemperaturePoint> temperatures;
     std::vector<StabilityTest> tests;
+    std::optional<RamProfile> ram;
 };
 
 /// A snow pit: the site, the total snow height and the layers from the surface down.
@@ -70,6 +72,9 @@ class Profile {
     /// The stability tests in the order they were recorded.
     const std::vector<StabilityTest>& tests() const noexcept { return observations_.tests; }
 
+    /// The ram penetrometer profile, when one was driven.
+    const std::optional<RamProfile>& ram() const noexcept { return observations_.ram; }
+
     /// Depth below the surface in cm of a height above the ground.
     double depth_of(double height) const noexcept { return height_ - height; }
 
@@ -87,6 +92,7 @@ class Profile {
     void fit_layers();
     void fit_temperatures();
     void place_tests();
+    void fit_ram() const;
 
     Site site_;
     double height_;

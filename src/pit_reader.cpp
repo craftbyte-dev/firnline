@@ -13,7 +13,7 @@ namespace firn {
 
 namespace {
 
-enum class Section { none, site, layers, temperatures, tests };
+enum class Section { none, site, layers, temperatures, tests, ram };
 
 struct Reader {
     Site site;
@@ -56,6 +56,11 @@ struct Reader {
             section = Section::temperatures;
         } else if (text::iequals(name, "tests")) {
             section = Section::tests;
+        } else if (text::iequals(name, "ram")) {
+            section = Section::ram;
+            if (!observations.ram) {
+                observations.ram = RamProfile{};
+            }
         } else {
             fail("unknown section [" + std::string(name) + "]");
         }
@@ -152,6 +157,32 @@ struct Reader {
         observations.temperatures.push_back({number(f[0], "height"), number(f[1], "temperature")});
     }
 
+    void ram_line(std::string_view s) {
+        RamProfile& ram = *observations.ram;
+        auto eq = s.find('=');
+        if (eq != std::string_view::npos) {
+            std::string key = text::lower(text::trim(s.substr(0, eq)));
+            double kg = number(text::trim(s.substr(eq + 1)), key.c_str());
+            if (key == "hammer") {
+                ram.hammer_kg = kg;
+            } else if (key == "tube") {
+                ram.tube_kg = kg;
+            } else {
+                fail("unknown key '" + key + "' in [ram], expected hammer or tube");
+            }
+            return;
+        }
+        auto f = text::fields(s);
+        if (f.size() != 3) {
+            fail("a ram step is drops, fall and depth reached, such as 4 20 35");
+        }
+        auto drops = text::integer(f[0]);
+        if (!drops) {
+            fail("drops '" + std::string(f[0]) + "' is not a whole number");
+        }
+        ram.steps.push_back({*drops, number(f[1], "fall"), number(f[2], "depth")});
+    }
+
     void read(std::string_view all) {
         for (const auto& l : text::lines(all)) {
             line = l.number;
@@ -167,6 +198,8 @@ struct Reader {
                 layer_line(s);
             } else if (section == Section::temperatures) {
                 temperature_line(s);
+            } else if (section == Section::ram) {
+                ram_line(s);
             } else if (section == Section::tests) {
                 observations.tests.push_back(rethrow([&] { return StabilityTest::parse(s); }));
             } else {
