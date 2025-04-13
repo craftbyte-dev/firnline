@@ -16,7 +16,15 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 13> commands{{
+constexpr std::array<Command, 14> commands{{
+    {"chart", "draw a pit as an SVG snow profile",
+     "firnline chart [--width PX] [--height PX] [--out FILE] PIT",
+     "Draws the layers as bars of hand hardness coloured by grain class, the snow\n"
+     "temperatures as a line and each test at its failure, the way a field book does.\n\n"
+     "  --width PX    the width of the drawing; 640 by default\n"
+     "  --height PX   the height of the drawing; 720 by default\n"
+     "  --out FILE    write the SVG to a file instead of standard output\n",
+     chart_command},
     {"check", "look over pits for readings that contradict each other", "firnline check PIT...",
      "Reports snow warmer than freezing, wet layers in cold snow, densities that do not fit\n"
      "their hardness, odd grains, tests that cannot be used as recorded and stretches no\n"

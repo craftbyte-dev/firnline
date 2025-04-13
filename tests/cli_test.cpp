@@ -1,5 +1,6 @@
 #include "firnline/cli.hpp"
 
+#include <filesystem>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -422,4 +423,18 @@ TEST_CASE("the ram command sets ram hardness beside the recorded one", "[cli]") 
                                         "    22  40           150  4F+   1F RG\n"));
     auto none = run({"ram", "-"}, small_pit);
     CHECK_THAT(none.out, ContainsSubstring("no ram profile was recorded"));
+}
+
+TEST_CASE("the chart command writes SVG to standard output or a file", "[cli]") {
+    auto r = run({"chart", "--width", "800", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\""));
+    auto path = (std::filesystem::temp_directory_path() / "firnline_chart_test.svg").string();
+    auto f = run({"chart", "--out", path, "-"}, small_pit);
+    CHECK(f.status == 0);
+    CHECK(f.out == "wrote " + path + "\n");
+    CHECK(std::filesystem::file_size(path) > 1000);
+    std::filesystem::remove(path);
+    CHECK(run({"chart", "--width", "100", "-"}, small_pit).status == 2);
+    CHECK(run({"chart", "--height", "9000", "-"}, small_pit).status == 2);
 }
