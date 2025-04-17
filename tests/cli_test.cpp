@@ -438,3 +438,11 @@ TEST_CASE("the chart command writes SVG to standard output or a file", "[cli]") 
     CHECK(run({"chart", "--width", "100", "-"}, small_pit).status == 2);
     CHECK(run({"chart", "--height", "9000", "-"}, small_pit).status == 2);
 }
+
+TEST_CASE("the caaml command writes XML", "[cli]") {
+    auto r = run({"caaml", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"));
+    CHECK_THAT(r.out, ContainsSubstring("<caaml:name>Ridge test</caaml:name>"));
+    CHECK(run({"caaml", "--out", "no/such/dir/x.xml", "-"}, small_pit).status == 1);
+}

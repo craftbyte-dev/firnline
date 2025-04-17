@@ -16,7 +16,12 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 14> commands{{
+constexpr std::array<Command, 15> commands{{
+    {"caaml", "write a pit as a CAAML 6 snow profile", "firnline caaml [--out FILE] PIT",
+     "Writes the site, layers, temperature and density profiles and stability tests as the\n"
+     "CAAML 6 XML that avalanche services exchange, with depths from the surface down.\n\n"
+     "  --out FILE   write the XML to a file instead of standard output\n",
+     caaml_command},
     {"chart", "draw a pit as an SVG snow profile",
      "firnline chart [--width PX] [--height PX] [--out FILE] PIT",
      "Draws the layers as bars of hand hardness coloured by grain class, the snow\n"

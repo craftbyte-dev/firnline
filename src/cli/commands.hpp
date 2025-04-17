@@ -17,6 +17,7 @@ struct Command {
     int (*run)(Args&, Streams&);
 };
 
+int caaml_command(Args& args, Streams& io);
 int chart_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
 int lemons_command(Args& args, Streams& io);
