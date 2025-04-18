@@ -16,6 +16,7 @@ option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(cmake/Warnings.cmake)
 
 add_library(firnline_core
+  src/assess.cpp
   src/caaml.cpp
   src/chart.cpp
   src/check.cpp
@@ -64,6 +65,7 @@ add_library(firnline_cli
   src/cli/runout_command.cpp
   src/cli/settle_command.cpp
   src/cli/skier_command.cpp
+  src/cli/stability_command.cpp
   src/cli/station_command.cpp
   src/cli/temperature_command.cpp
   src/cli/tests_command.cpp

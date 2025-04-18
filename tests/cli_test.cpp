@@ -446,3 +446,18 @@ TEST_CASE("the caaml command writes XML", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("<caaml:name>Ridge test</caaml:name>"));
     CHECK(run({"caaml", "--out", "no/such/dir/x.xml", "-"}, small_pit).status == 1);
 }
+
+TEST_CASE("the stability command gives one rating with its reasons", "[cli]") {
+    std::string pit = std::string(small_pit) + "[tests]\nECTP11 down 40\n";
+    auto r = run({"stability", "-"}, pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "stability: poor\n  ECTP11 is poor: crossed the column within 21 taps\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("weakest interface: 20 cm deep, 3 of 6 lemons, PP over RG\n"));
+    CHECK_THAT(r.out, ContainsSubstring("propagation: a test showed a fracture able to run\n"));
+    auto j = run({"stability", "--json", "-"}, pit);
+    CHECK_THAT(j.out, ContainsSubstring("  \"rating\": \"poor\",\n  \"propagation\": true,\n"));
+    CHECK_THAT(j.out, ContainsSubstring("\"lemons\": 3,"));
+}

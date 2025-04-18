@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 15> commands{{
+constexpr std::array<Command, 16> commands{{
     {"caaml", "write a pit as a CAAML 6 snow profile", "firnline caaml [--out FILE] PIT",
      "Writes the site, layers, temperature and density profiles and stability tests as the\n"
      "CAAML 6 XML that avalanche services exchange, with depths from the surface down.\n\n"
@@ -94,6 +94,14 @@ constexpr std::array<Command, 15> commands{{
      "  --penetration CM   how far the skis sink in, which brings the skier closer to the\n"
      "                     weak layer; 0 by default\n",
      skier_command},
+    {"stability", "weigh all the evidence of a pit into one rating",
+     "firnline stability [--slope DEG] [--json] PIT",
+     "Puts the test ratings, the interface with the most lemons, the lowest skier\n"
+     "stability index and the near surface gradient together into one rating of poor,\n"
+     "fair or good, with each piece of evidence that set it.\n\n"
+     "  --slope DEG   the slope for the skier stability index; the pit's own by default\n"
+     "  --json        write the assessment as JSON\n",
+     stability_command},
     {"station", "sum weather station records day by day",
      "firnline station [--drift-wind M/S] RECORDS.csv",
      "Reads automatic station records with a header row naming time, hs, ta, vw, vwg, dw\n"
