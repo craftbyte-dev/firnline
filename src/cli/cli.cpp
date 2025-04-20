@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 16> commands{{
+constexpr std::array<Command, 17> commands{{
     {"caaml", "write a pit as a CAAML 6 snow profile", "firnline caaml [--out FILE] PIT",
      "Writes the site, layers, temperature and density profiles and stability tests as the\n"
      "CAAML 6 XML that avalanche services exchange, with depths from the surface down.\n\n"
@@ -129,6 +129,13 @@ constexpr std::array<Command, 16> commands{{
      "fair or good, says whether the result shows a fracture able to propagate and names the\n"
      "layer under the failure plane.\n",
      tests_command},
+    {"track", "follow persistent weak layers through a series of pits",
+     "firnline track [--tolerance CM] PIT PIT...",
+     "Takes each layer of faceted crystals, depth hoar or surface hoar in the first pit and\n"
+     "finds it again in each later pit of the series, printing how deep it lies, how its\n"
+     "grains and hardness change, its lemons and the tests that failed on it.\n\n"
+     "  --tolerance CM   how far the layer's middle may move between pits; 15 by default\n",
+     track_command},
 }};
 
 void print_usage(std::ostream& out) {

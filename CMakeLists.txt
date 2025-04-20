@@ -43,6 +43,7 @@ add_library(firnline_core
   src/terrain.cpp
   src/text.cpp
   src/thermal.cpp
+  src/track.cpp
   src/weather.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
@@ -69,7 +70,8 @@ add_library(firnline_cli
   src/cli/station_command.cpp
   src/cli/temperature_command.cpp
   src/cli/tests_command.cpp
-  src/cli/thermal_command.cpp)
+  src/cli/thermal_command.cpp
+  src/cli/track_command.cpp)
 add_library(firnline::cli ALIAS firnline_cli)
 target_link_libraries(firnline_cli PUBLIC firnline::core)
 target_compile_definitions(firnline_cli PRIVATE FIRNLINE_VERSION="${PROJECT_VERSION}")

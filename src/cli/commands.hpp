@@ -31,6 +31,7 @@ int skier_command(Args& args, Streams& io);
 int stability_command(Args& args, Streams& io);
 int station_command(Args& args, Streams& io);
 int temperature_command(Args& args, Streams& io);
+int track_command(Args& args, Streams& io);
 int thermal_command(Args& args, Streams& io);
 int tests_command(Args& args, Streams& io);
 

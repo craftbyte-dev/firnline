@@ -1,6 +1,7 @@
 #include "firnline/cli.hpp"
 
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -460,4 +461,27 @@ TEST_CASE("the stability command gives one rating with its reasons", "[cli]") {
     auto j = run({"stability", "--json", "-"}, pit);
     CHECK_THAT(j.out, ContainsSubstring("  \"rating\": \"poor\",\n  \"propagation\": true,\n"));
     CHECK_THAT(j.out, ContainsSubstring("\"lemons\": 3,"));
+}
+
+TEST_CASE("the track command follows a layer through pits on disk", "[cli]") {
+    auto dir = std::filesystem::temp_directory_path();
+    auto write = [&](const char* name, const char* text) {
+        auto path = (dir / name).string();
+        std::ofstream(path, std::ios::binary) << text;
+        return path;
+    };
+    auto a = write("firnline_track_a.pit",
+                   "[site]\ndate = 2025-02-03\n[layers]\n100 90 PP 1 F 80 D\n90 88 SH 5 F - D\n"
+                   "88 0 RG 1 1F 250 D\n");
+    auto b = write("firnline_track_b.pit",
+                   "[site]\ndate = 2025-02-10\n[layers]\n130 89 RG 1 4F 150 D\n89 87 SH 5 F - D\n"
+                   "87 0 RG 1 1F 250 D\n[tests]\nECTP14 down 41\n");
+    auto r = run({"track", a, b});
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, StartsWith("SH from 10 cm deep in the first pit\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "  2025-02-10     41      89  SH     5     F          5  ECTP14\n"));
+    CHECK(run({"track", a}).status == 2);
 }
