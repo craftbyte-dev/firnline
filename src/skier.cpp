@@ -6,15 +6,13 @@
 #include <numbers>
 #include <stdexcept>
 
+#include "firnline/angles.hpp"
+
 namespace firn {
 
 namespace {
 
 constexpr double pi = std::numbers::pi;
-
-double radians(double degrees) {
-    return degrees * pi / 180.0;
-}
 
 double shape(double a, double slope) {
     double s = std::sin(a);

@@ -485,3 +485,16 @@ TEST_CASE("the track command follows a layer through pits on disk", "[cli]") {
                           "  2025-02-10     41      89  SH     5     F          5  ECTP14\n"));
     CHECK(run({"track", a}).status == 2);
 }
+
+TEST_CASE("the size command weighs the slab and names its size", "[cli]") {
+    auto r = run({"size", "--depth", "40", "--width", "50", "--length", "80", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("slab above 40 cm: 60 kg/m2 of snow\n"));
+    CHECK_THAT(r.out, ContainsSubstring("released area 50 by 80 m: 4000 m2\n"));
+    CHECK_THAT(r.out, ContainsSubstring("mass 240 t, size 2.5: could bury and destroy a car"));
+    CHECK(run({"size", "--depth", "40", "-"}, small_pit).status == 2);
+    CHECK(run({"size", "--depth", "400", "--width", "5", "--length", "5", "-"}, small_pit).status ==
+          2);
+    CHECK(run({"size", "--depth", "40", "--width", "0", "--length", "5", "-"}, small_pit).status ==
+          2);
+}

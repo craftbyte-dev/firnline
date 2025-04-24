@@ -16,7 +16,7 @@ namespace firn::cli {
 
 namespace {
 
-constexpr std::array<Command, 17> commands{{
+constexpr std::array<Command, 18> commands{{
     {"caaml", "write a pit as a CAAML 6 snow profile", "firnline caaml [--out FILE] PIT",
      "Writes the site, layers, temperature and density profiles and stability tests as the\n"
      "CAAML 6 XML that avalanche services exchange, with depths from the surface down.\n\n"
@@ -85,6 +85,15 @@ constexpr std::array<Command, 17> commands{{
      "  --hours H         how long to settle; 24 by default\n"
      "  --temperature C   one snow temperature for every layer; the readings by default\n",
      settle_command},
+    {"size", "weigh the slab a weak layer would release and give its size",
+     "firnline size --depth CM --width M --length M PIT",
+     "Weighs the snow above a failure depth over the released area and gives the mass and\n"
+     "the destructive size on the Canadian scale, where each size is ten times the mass of\n"
+     "the one below.\n\n"
+     "  --depth CM    the depth of the failure plane below the surface\n"
+     "  --width M     the width of the released slab across the slope\n"
+     "  --length M    its length down the slope\n",
+     size_command},
     {"skier", "work out skier stability indices at shear frame tests",
      "firnline skier [--slope DEG] [--penetration CM] PIT",
      "Sets the size corrected shear frame strength against the slab's shear stress and the\n"

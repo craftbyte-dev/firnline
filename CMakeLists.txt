@@ -37,6 +37,7 @@ add_library(firnline_core
   src/rating.cpp
   src/runout.cpp
   src/settle.cpp
+  src/size.cpp
   src/skier.cpp
   src/station.cpp
   src/table.cpp
@@ -65,6 +66,7 @@ add_library(firnline_cli
   src/cli/ram_command.cpp
   src/cli/runout_command.cpp
   src/cli/settle_command.cpp
+  src/cli/size_command.cpp
   src/cli/skier_command.cpp
   src/cli/stability_command.cpp
   src/cli/station_command.cpp

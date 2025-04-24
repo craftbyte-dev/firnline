@@ -30,6 +30,7 @@ add_executable(firnline_tests
   rating_test.cpp
   runout_test.cpp
   settle_test.cpp
+  size_test.cpp
   skier_test.cpp
   station_test.cpp
   text_test.cpp

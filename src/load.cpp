@@ -2,17 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
+
+#include "firnline/angles.hpp"
 
 namespace firn {
 
 namespace {
 
 constexpr double cm = 0.01;
-
-double radians(double degrees) {
-    return degrees * std::numbers::pi / 180.0;
-}
 
 /// The water above a height, in kg/m2, filling gaps as stress_at describes.
 double water_above(const Profile& p, double height) {

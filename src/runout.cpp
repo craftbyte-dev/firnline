@@ -1,21 +1,14 @@
 #include "firnline/runout.hpp"
 
 #include <cmath>
-#include <numbers>
+
+#include "firnline/angles.hpp"
 
 namespace firn {
 
 namespace {
 
 constexpr double beta_slope = 10.0;
-
-double degrees(double radians) {
-    return radians * 180.0 / std::numbers::pi;
-}
-
-double radians(double degrees) {
-    return degrees * std::numbers::pi / 180.0;
-}
 
 }  // namespace
 

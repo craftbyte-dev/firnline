@@ -27,6 +27,7 @@ int profile_command(Args& args, Streams& io);
 int ram_command(Args& args, Streams& io);
 int runout_command(Args& args, Streams& io);
 int settle_command(Args& args, Streams& io);
+int size_command(Args& args, Streams& io);
 int skier_command(Args& args, Streams& io);
 int stability_command(Args& args, Streams& io);
 int station_command(Args& args, Streams& io);

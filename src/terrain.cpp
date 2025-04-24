@@ -2,10 +2,10 @@
 
 #include <cmath>
 #include <format>
-#include <numbers>
 #include <string>
 #include <utility>
 
+#include "firnline/angles.hpp"
 #include "firnline/error.hpp"
 #include "firnline/lines.hpp"
 #include "firnline/text.hpp"
@@ -44,8 +44,7 @@ double Path::elevation_at(double distance) const {
 double Path::segment_slope(std::size_t i) const {
     const auto& a = points_[i];
     const auto& b = points_[i + 1];
-    return std::atan2(a.elevation - b.elevation, b.distance - a.distance) * 180.0 /
-           std::numbers::pi;
+    return degrees(std::atan2(a.elevation - b.elevation, b.distance - a.distance));
 }
 
 std::optional<double> Path::first_flattening(double degrees) const {
