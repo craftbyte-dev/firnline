@@ -19,6 +19,7 @@ struct Reader {
     Site site;
     std::optional<double> hs;
     bool from_surface = false;
+    bool imperial = false;
     std::vector<Layer> layers;
     Observations observations;
     Section section = Section::none;
@@ -96,6 +97,14 @@ struct Reader {
             site.air_temperature = number(value, "air temperature");
         } else if (key == "hs") {
             hs = number(value, "hs");
+        } else if (key == "units") {
+            if (text::iequals(value, "imperial")) {
+                imperial = true;
+            } else if (text::iequals(value, "metric")) {
+                imperial = false;
+            } else {
+                fail("units are 'metric' or 'imperial'");
+            }
         } else if (key == "measured") {
             if (text::iequals(value, "from surface")) {
                 from_surface = true;
@@ -213,6 +222,49 @@ struct Reader {
 
 namespace {
 
+constexpr double inch = 2.54;
+constexpr double foot = 0.3048;
+
+double celsius(double fahrenheit) {
+    return (fahrenheit - 32) * 5 / 9;
+}
+
+/// Turns a pit kept in inches, feet and degrees Fahrenheit into centimetres, metres and degrees
+/// Celsius. Grain sizes stay in millimetres and densities in kg/m3, as field books keep them.
+void to_metric(Reader& r) {
+    Site& s = r.site;
+    if (s.elevation) {
+        s.elevation = *s.elevation * foot;
+    }
+    if (s.air_temperature) {
+        s.air_temperature = celsius(*s.air_temperature);
+    }
+    if (r.hs) {
+        r.hs = *r.hs * inch;
+    }
+    for (auto& l : r.layers) {
+        l.top *= inch;
+        l.bottom *= inch;
+    }
+    for (auto& t : r.observations.temperatures) {
+        t.height *= inch;
+        t.celsius = celsius(t.celsius);
+    }
+    for (auto& t : r.observations.tests) {
+        for (auto* v : {&t.depth, &t.height, &t.cut_cm, &t.column_cm}) {
+            if (*v) {
+                **v *= inch;
+            }
+        }
+    }
+    if (r.observations.ram) {
+        for (auto& step : r.observations.ram->steps) {
+            step.fall_cm *= inch;
+            step.depth_cm *= inch;
+        }
+    }
+}
+
 /// Turns depths below the surface into heights above the ground for a pit recorded from the top
 /// down, where a layer's first column is the depth of its top and the second that of its bottom.
 void flip(Reader& r) {
@@ -238,6 +290,9 @@ Profile parse_pit(std::string_view text) {
     r.read(text);
     if (r.layers.empty()) {
         throw InputError("the pit file has no layers");
+    }
+    if (r.imperial) {
+        to_metric(r);
     }
     if (r.from_surface) {
         flip(r);

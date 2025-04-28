@@ -6,11 +6,13 @@
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "firnline/error.hpp"
 
 using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::WithinAbs;
 using firn::parse_pit;
 
 namespace {
@@ -185,4 +187,45 @@ TEST_CASE("a layer written bottom first from the surface is still refused", "[re
     CHECK_THAT(
         expect_error("[site]\nhs = 50\nmeasured = from surface\n[layers]\n20 0 PP 1 F 80 D\n"),
         ContainsSubstring("has its top at or below its bottom"));
+}
+
+TEST_CASE("imperial pits are turned into metric as they are read", "[reader]") {
+    auto p = parse_pit(R"([site]
+units = imperial
+elevation = 8000
+air = 14
+hs = 50
+[layers]
+50 40 PP 1 F 80 D
+40 0 FC 2 4F 250 D
+[temperatures]
+50 5
+0 32
+[tests]
+ECTP12 down 10
+PST 12/40 End down 10
+[ram]
+0 0 4
+3 8 10
+)");
+    CHECK_THAT(*p.site().elevation, WithinAbs(2438.4, 1e-9));
+    CHECK_THAT(*p.site().air_temperature, WithinAbs(-10, 1e-9));
+    CHECK_THAT(p.height(), WithinAbs(127, 1e-9));
+    CHECK_THAT(p.layers()[0].bottom, WithinAbs(101.6, 1e-9));
+    CHECK_THAT(p.temperatures()[0].celsius, WithinAbs(-15, 1e-9));
+    CHECK_THAT(p.temperatures()[1].celsius, WithinAbs(0, 1e-9));
+    CHECK_THAT(*p.tests()[0].height, WithinAbs(101.6, 1e-9));
+    CHECK_THAT(*p.tests()[1].column_cm, WithinAbs(101.6, 1e-9));
+    CHECK_THAT(p.ram()->steps[1].fall_cm, WithinAbs(20.32, 1e-9));
+    CHECK(p.layers()[0].size->largest == 1);
+    CHECK(p.layers()[1].density == 250);
+}
+
+TEST_CASE("imperial pits may also be measured from the surface", "[reader]") {
+    auto p = parse_pit(
+        "[site]\nunits = imperial\nmeasured = from surface\nhs = 40\n[layers]\n"
+        "0 10 PP 1 F 80 D\n10 40 FC 2 4F 250 D\n");
+    CHECK_THAT(p.layers()[1].top, WithinAbs(76.2, 1e-9));
+    CHECK(p.layers()[1].bottom == 0);
+    CHECK(expect_error("[site]\nunits = furlongs\n") == "line 2: units are 'metric' or 'imperial'");
 }
