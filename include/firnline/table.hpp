@@ -23,6 +23,10 @@ class Table {
     /// Prints the header, a rule and the rows, each line indented and without trailing spaces.
     void print(std::ostream& out, int indent = 2) const;
 
+    /// Prints the header and rows as comma separated values, quoting a cell that holds a comma,
+    /// a quote, a line break or space at either end. A column without a header is "note".
+    void print_csv(std::ostream& out) const;
+
   private:
     std::vector<std::string> headers_;
     std::vector<Align> aligns_;

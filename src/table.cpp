@@ -55,6 +55,39 @@ void Table::print(std::ostream& out, int indent) const {
     }
 }
 
+namespace {
+
+std::string csv_cell(const std::string& cell) {
+    bool quote = cell.find_first_of(",\"\r\n") != std::string::npos ||
+                 (!cell.empty() && (cell.front() == ' ' || cell.back() == ' '));
+    if (!quote) {
+        return cell;
+    }
+    std::string out = "\"";
+    for (char c : cell) {
+        out += c;
+        if (c == '"') {
+            out += '"';
+        }
+    }
+    return out + "\"";
+}
+
+}  // namespace
+
+void Table::print_csv(std::ostream& out) const {
+    auto line = [&](const std::vector<std::string>& cells, bool header) {
+        for (std::size_t c = 0; c < cells.size(); ++c) {
+            out << (c > 0 ? "," : "") << csv_cell(header && cells[c].empty() ? "note" : cells[c]);
+        }
+        out << '\n';
+    };
+    line(headers_, true);
+    for (const auto& r : rows_) {
+        line(r, false);
+    }
+}
+
 std::string fixed(double value, int decimals) {
     std::string s = std::format("{:.{}f}", value, std::max(decimals, 0));
     if (s.front() == '-' && s.find_first_not_of("-0.") == std::string::npos) {

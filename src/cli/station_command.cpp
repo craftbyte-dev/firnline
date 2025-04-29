@@ -10,12 +10,13 @@ namespace firn::cli {
 int station_command(Args& args, Streams& io) {
     WeatherOptions options;
     options.drift_wind = args.number("drift-wind").value_or(options.drift_wind);
+    Format format = take_format(args, {Format::csv});
     auto files = args.finish(1, 1);
     if (options.drift_wind <= 0) {
         throw UsageError("--drift-wind must be above zero");
     }
     auto records = files[0] == "-" ? read_station(io.in) : read_station_file(files[0]);
-    if (records.empty()) {
+    if (records.empty() && format == Format::text) {
         io.out << "the station file has no records\n";
         return 0;
     }
@@ -33,6 +34,10 @@ int station_command(Args& args, Streams& io) {
                fixed_or_dash(d.density, 0), fixed(d.new_water(), 1), fixed_or_dash(d.ta_min, 1),
                fixed_or_dash(d.ta_max, 1), fixed_or_dash(d.vw_mean, 1),
                fixed_or_dash(d.gust_max, 1), fixed(d.drift_hours, 0)});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     io.out << std::format("\n{} records from {} to {}\n", records.size(),

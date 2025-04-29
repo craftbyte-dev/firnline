@@ -1,11 +1,25 @@
 #include "common.hpp"
 
+#include <algorithm>
 #include <format>
 
 #include "firnline/pit_reader.hpp"
 #include "firnline/table.hpp"
 
 namespace firn::cli {
+
+Format take_format(Args& args, std::initializer_list<Format> offered) {
+    bool json = args.flag("json");
+    bool csv = args.flag("csv");
+    if (json && csv) {
+        throw UsageError("--json and --csv cannot be given together");
+    }
+    Format f = json ? Format::json : csv ? Format::csv : Format::text;
+    if (f != Format::text && std::find(offered.begin(), offered.end(), f) == offered.end()) {
+        throw UsageError(std::string(json ? "--json" : "--csv") + " is not offered here");
+    }
+    return f;
+}
 
 Profile load_pit(const std::string& path, Streams& io) {
     if (path == "-") {

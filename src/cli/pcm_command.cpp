@@ -11,6 +11,7 @@ int pcm_command(Args& args, Streams& io) {
     o.mu = args.number("mu").value_or(o.mu);
     o.md = args.number("md").value_or(o.md);
     o.flow_density = args.number("density").value_or(o.flow_density);
+    Format format = take_format(args, {Format::csv});
     auto files = args.finish(1, 1);
     if (o.mu < 0 || o.mu > 1) {
         throw UsageError("--mu must lie from 0 to 1");
@@ -23,14 +24,20 @@ int pcm_command(Args& args, Streams& io) {
     }
     Path path = files[0] == "-" ? read_path(io.in) : read_path_file(files[0]);
     PcmRun run = run_pcm(path, o);
-    io.out << std::format("mu {}, M/D {} m, flow density {} kg/m3\n\n", fixed(o.mu, 2),
-                          fixed(o.md, 0), fixed(o.flow_density, 0));
+    if (format == Format::text) {
+        io.out << std::format("mu {}, M/D {} m, flow density {} kg/m3\n\n", fixed(o.mu, 2),
+                              fixed(o.md, 0), fixed(o.flow_density, 0));
+    }
     Table t;
     t.column("distance").column("elevation").column("speed m/s").column("pressure kPa");
     t.column("", Table::Align::left);
     for (const auto& p : run.points) {
         t.row({fixed(p.distance, 0), fixed(p.elevation, 0), fixed(p.speed, 1),
                fixed(p.pressure / 1000, 1), std::string(damage(p.pressure))});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     io.out << std::format("\npeak speed {} m/s\n", fixed(run.peak_speed, 1));

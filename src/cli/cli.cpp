@@ -36,33 +36,37 @@ constexpr std::array<Command, 18> commands{{
      "layer describes. Exits with 3 when there is something to look at and 1 when a pit\n"
      "cannot be read.\n",
      check_command},
-    {"lemons", "count the structural lemons at every interface", "firnline lemons PIT",
+    {"lemons", "count the structural lemons at every interface", "firnline lemons [--csv] PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
      "persistent grains and a depth a skier can reach. Five or six mark a structural\n"
-     "weakness that is worth a stability test.\n",
+     "weakness that is worth a stability test.\n\n"
+     "  --csv   write the table as comma separated values\n",
      lemons_command},
     {"load", "weigh each layer and the stress it puts on the snow below",
-     "firnline load [--slope DEG] [--json] PIT",
+     "firnline load [--slope DEG] [--json | --csv] PIT",
      "Prints each layer's density, where it came from, its water equivalent and the normal\n"
      "and shear stress at its base. Layers without a weighed density are estimated from\n"
      "hand hardness and grain class.\n\n"
      "  --slope DEG   the slope angle; the pit's own slope by default, level ground without one\n"
-     "  --json        write the table as JSON\n",
+     "  --json        write the table as JSON\n"
+     "  --csv         write the table as comma separated values\n",
      load_command},
     {"pcm", "run an avalanche down a path with the PCM speed model",
-     "firnline pcm [--mu MU] [--md M] [--density KG/M3] PATH.csv",
+     "firnline pcm [--mu MU] [--md M] [--density KG/M3] [--csv] PATH.csv",
      "Runs the centre of mass of an avalanche from rest at the top of the path with the\n"
      "Perla, Cheng and McClung model and prints its speed and impact pressure at each\n"
      "point, what that pressure would damage, and where it stops.\n\n"
      "  --mu MU          sliding friction; 0.25 by default\n"
      "  --md M           mass to drag ratio in metres; 1000 by default\n"
-     "  --density KG/M3  flow density for impact pressure; 300 by default\n",
+     "  --density KG/M3  flow density for impact pressure; 300 by default\n"
+     "  --csv            write the table as comma separated values\n",
      pcm_command},
-    {"profile", "print the layers of a pit", "firnline profile [--json] PIT",
+    {"profile", "print the layers of a pit", "firnline profile [--json | --csv] PIT",
      "Prints the site and every layer from the surface down, with the stretches of the pit\n"
      "that no layer describes.\n\n"
-     "  --json   write the site, layers and gaps as JSON\n",
+     "  --json   write the site, layers and gaps as JSON\n"
+     "  --csv    write the layer table as comma separated values\n",
      profile_command},
     {"ram", "turn a ram penetrometer profile into resistance and hardness", "firnline ram PIT",
      "Works out the ram resistance of each step of the [ram] section from the hammer and\n"
@@ -112,16 +116,18 @@ constexpr std::array<Command, 18> commands{{
      "  --json        write the assessment as JSON\n",
      stability_command},
     {"station", "sum weather station records day by day",
-     "firnline station [--drift-wind M/S] RECORDS.csv",
+     "firnline station [--drift-wind M/S] [--csv] RECORDS.csv",
      "Reads automatic station records with a header row naming time, hs, ta, vw, vwg, dw\n"
      "and rh, and prints each day's snow height, new snow and its density and water, the\n"
      "air temperature range, wind and the hours the wind could drift snow.\n\n"
-     "  --drift-wind M/S   the mean wind that starts drift; 7.7 by default\n",
+     "  --drift-wind M/S   the mean wind that starts drift; 7.7 by default\n"
+     "  --csv              write the daily table as comma separated values\n",
      station_command},
     {"temperature", "print snow temperatures and the gradients between them",
-     "firnline temperature PIT",
+     "firnline temperature [--csv] PIT",
      "Prints each reading with the gradient from the reading above it and marks gradients of\n"
-     "10 C/m or more, where facets grow, and the strongest gradient in the top 30 cm.\n",
+     "10 C/m or more, where facets grow, and the strongest gradient in the top 30 cm.\n\n"
+     "  --csv   write the table as comma separated values\n",
      temperature_command},
     {"thermal", "run heat through the pit under a cold or swinging surface",
      "firnline thermal [--surface C] [--swing C] [--hours H] [--start HOUR] PIT",
@@ -133,10 +139,11 @@ constexpr std::array<Command, 18> commands{{
      "  --hours H      how long to run; 24 by default\n"
      "  --start HOUR   the clock hour the run starts at; 12 by default\n",
      thermal_command},
-    {"tests", "rate the stability tests of a pit", "firnline tests PIT",
+    {"tests", "rate the stability tests of a pit", "firnline tests [--csv] PIT",
      "Rates each compression, extended column, rutschblock and propagation saw test as poor,\n"
      "fair or good, says whether the result shows a fracture able to propagate and names the\n"
-     "layer under the failure plane.\n",
+     "layer under the failure plane.\n\n"
+     "  --csv   write the table as comma separated values\n",
      tests_command},
     {"track", "follow persistent weak layers through a series of pits",
      "firnline track [--tolerance CM] PIT PIT...",

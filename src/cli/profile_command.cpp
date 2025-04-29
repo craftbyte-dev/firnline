@@ -51,14 +51,16 @@ void write_json(const Profile& p, std::ostream& out) {
 }  // namespace
 
 int profile_command(Args& args, Streams& io) {
-    bool json = args.flag("json");
+    Format format = take_format(args, {Format::json, Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
-    if (json) {
+    if (format == Format::json) {
         write_json(p, io.out);
         return 0;
     }
-    print_heading(p, io.out);
+    if (format == Format::text) {
+        print_heading(p, io.out);
+    }
     Table t;
     t.column("top").column("bottom").column("depth");
     t.column("grain", Table::Align::left).column("size", Table::Align::left);
@@ -68,6 +70,10 @@ int profile_command(Args& args, Streams& io) {
         t.row({fixed(l.top, 0), fixed(l.bottom, 0), fixed(p.depth_of(l.top), 0), l.grain_code(),
                l.size ? l.size->code() : "-", l.hardness ? l.hardness->code() : "-",
                fixed_or_dash(l.density, 0), l.wetness.code(), l.comment});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     auto gaps = p.gaps();

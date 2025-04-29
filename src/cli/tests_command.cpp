@@ -7,10 +7,13 @@
 namespace firn::cli {
 
 int tests_command(Args& args, Streams& io) {
+    Format format = take_format(args, {Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
-    print_heading(p, io.out);
-    if (p.tests().empty()) {
+    if (format == Format::text) {
+        print_heading(p, io.out);
+    }
+    if (p.tests().empty() && format == Format::text) {
         io.out << "no stability tests were recorded\n";
         return 0;
     }
@@ -28,6 +31,10 @@ int tests_command(Args& args, Streams& io) {
         t.row({test.code(), test.height ? fixed(p.depth_of(*test.height), 0) : "-",
                fixed_or_dash(test.height, 0), r.layer ? r.layer->grain_code() : "-", rating,
                r.rating ? r.rating->reason : "needs the load above it"});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     if (auto w = worst(rated)) {

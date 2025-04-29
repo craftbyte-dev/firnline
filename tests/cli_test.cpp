@@ -121,7 +121,7 @@ TEST_CASE("an unknown command is named", "[cli]") {
 TEST_CASE("every command explains itself with --help", "[cli]") {
     auto r = run({"profile", "--help"});
     CHECK(r.status == 0);
-    CHECK_THAT(r.out, StartsWith("usage: firnline profile [--json] PIT"));
+    CHECK_THAT(r.out, StartsWith("usage: firnline profile [--json | --csv] PIT"));
 }
 
 TEST_CASE("the profile command prints the site and every layer", "[cli]") {
@@ -149,7 +149,8 @@ TEST_CASE("problems in the pit file exit with status 1", "[cli]") {
 TEST_CASE("usage problems show the command's usage", "[cli]") {
     auto r = run({"profile"});
     CHECK(r.status == 2);
-    CHECK(r.err == "firnline profile: expected a file\nusage: firnline profile [--json] PIT\n");
+    CHECK(r.err ==
+          "firnline profile: expected a file\nusage: firnline profile [--json | --csv] PIT\n");
 }
 
 TEST_CASE("the load command weighs each layer", "[cli]") {
@@ -497,4 +498,45 @@ TEST_CASE("the size command weighs the slab and names its size", "[cli]") {
           2);
     CHECK(run({"size", "--depth", "40", "--width", "0", "--length", "5", "-"}, small_pit).status ==
           2);
+}
+
+TEST_CASE("tables can be written as comma separated values", "[cli]") {
+    auto r = run({"profile", "--csv", "-"}, small_pit);
+    REQUIRE(r.status == 0);
+    CHECK(r.out ==
+          "top,bottom,depth,grain,size,hand,density,water,comment\n"
+          "90,70,0,PP,1,F,70,D,new snow\n"
+          "70,52,20,RG,0.5,1F,230,D,\n"
+          "50,0,40,FC,1-1.5,4F,270,D,\n");
+    auto t = run({"temperature", "--csv", "-"},
+                 std::string(small_pit) + "[temperatures]\n90 -9\n80 -7\n");
+    CHECK(t.out == "height,depth,temp C,gradient C/m,note\n90,0,-9.0,,\n80,10,-7.0,20.0,strong\n");
+    auto lemons = run({"lemons", "--csv", "-"}, small_pit);
+    CHECK_THAT(lemons.out, StartsWith("depth,height,over,under,weak,lemons,flags\n20,70,PP,RG,over,"
+                                      "3 of 6,\"soft, hardness change, skier depth\"\n"));
+}
+
+TEST_CASE("an empty table in CSV is its header alone", "[cli]") {
+    auto r = run({"tests", "--csv", "-"}, small_pit);
+    CHECK(r.status == 0);
+    CHECK(r.out == "result,depth,height,layer,rating,why\n");
+}
+
+TEST_CASE("formats a command does not offer are refused", "[cli]") {
+    auto both = run({"load", "--json", "--csv", "-"}, small_pit);
+    CHECK(both.status == 2);
+    CHECK_THAT(both.err, ContainsSubstring("--json and --csv cannot be given together"));
+    auto json = run({"lemons", "--json", "-"}, small_pit);
+    CHECK(json.status == 2);
+    CHECK_THAT(json.err, ContainsSubstring("--json is not offered here"));
+    CHECK(run({"stability", "--csv", "-"}, small_pit).status == 2);
+}
+
+TEST_CASE("cells that need quoting are quoted", "[table]") {
+    firn::Table t;
+    t.column("a").column("b");
+    t.row({"say \"hi\"", " padded"});
+    std::ostringstream out;
+    t.print_csv(out);
+    CHECK(out.str() == "a,b\n\"say \"\"hi\"\"\",\" padded\"\n");
 }

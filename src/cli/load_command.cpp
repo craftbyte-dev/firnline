@@ -9,11 +9,11 @@ namespace firn::cli {
 
 int load_command(Args& args, Streams& io) {
     auto given = args.number("slope");
-    bool json = args.flag("json");
+    Format format = take_format(args, {Format::json, Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
     double slope = slope_for(p, given);
-    if (json) {
+    if (format == Format::json) {
         JsonWriter w(io.out);
         w.begin_object();
         write_site(w, p);
@@ -30,7 +30,9 @@ int load_command(Args& args, Streams& io) {
         w.finish();
         return 0;
     }
-    print_heading(p, io.out);
+    if (format == Format::text) {
+        print_heading(p, io.out);
+    }
     Table t;
     t.column("top").column("bottom").column("density").column("from", Table::Align::left);
     t.column("swe mm").column("above mm").column("normal kPa").column("shear kPa");
@@ -38,6 +40,10 @@ int load_command(Args& args, Streams& io) {
         t.row({fixed(row.layer->top, 0), fixed(row.layer->bottom, 0), fixed(row.density.kg_m3, 0),
                std::string(source_name(row.density.source)), fixed(row.swe, 1),
                fixed(row.bottom.swe, 1), kpa(row.bottom.normal), kpa(row.bottom.shear)});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     io.out << std::format("\nwater equivalent {} mm, bulk density {} kg/m3, slope {} deg\n",

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <initializer_list>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -17,6 +18,13 @@ struct Streams {
     std::istream& in;
     std::ostream& out;
 };
+
+/// How a command writes its results.
+enum class Format { text, json, csv };
+
+/// Takes --json or --csv from the command line for a command that offers them. Asking for both,
+/// or for one the command does not offer, is a usage error.
+Format take_format(Args& args, std::initializer_list<Format> offered);
 
 /// Reads a pit file, or standard input for "-".
 Profile load_pit(const std::string& path, Streams& io);

@@ -9,10 +9,13 @@
 namespace firn::cli {
 
 int temperature_command(Args& args, Streams& io) {
+    Format format = take_format(args, {Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
-    print_heading(p, io.out);
-    if (p.temperatures().empty()) {
+    if (format == Format::text) {
+        print_heading(p, io.out);
+    }
+    if (p.temperatures().empty() && format == Format::text) {
         io.out << "no snow temperatures were recorded\n";
         return 0;
     }
@@ -30,6 +33,10 @@ int temperature_command(Args& args, Streams& io) {
             row.push_back(g.strong() ? "strong" : "");
         }
         t.row(row);
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     io.out << "\ngradients are from the reading above; strong means at least "

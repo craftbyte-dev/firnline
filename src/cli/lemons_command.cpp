@@ -8,11 +8,14 @@
 namespace firn::cli {
 
 int lemons_command(Args& args, Streams& io) {
+    Format format = take_format(args, {Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
-    print_heading(p, io.out);
+    if (format == Format::text) {
+        print_heading(p, io.out);
+    }
     auto all = interfaces(p);
-    if (all.empty()) {
+    if (all.empty() && format == Format::text) {
         io.out << "no two layers touch, so there are no interfaces to judge\n";
         return 0;
     }
@@ -34,6 +37,10 @@ int lemons_command(Args& args, Streams& io) {
         }
         t.row({fixed(i.depth, 0), fixed(i.height, 0), i.above->grain_code(), i.below->grain_code(),
                i.weak == i.above ? "over" : "under", sum, flags});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+        return 0;
     }
     t.print(io.out);
     auto w = worst_interface(p);

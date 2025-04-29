@@ -9,13 +9,13 @@ namespace firn::cli {
 
 int stability_command(Args& args, Streams& io) {
     auto given = args.number("slope");
-    bool json = args.flag("json");
+    Format format = take_format(args, {Format::json});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
     double slope = slope_for(p, given);
     Assessment a = assess(p, slope);
     auto near = near_surface_gradient(p);
-    if (json) {
+    if (format == Format::json) {
         JsonWriter w(io.out);
         w.begin_object();
         write_site(w, p);
