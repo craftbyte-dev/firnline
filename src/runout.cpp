@@ -1,5 +1,6 @@
 #include "firnline/runout.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "firnline/angles.hpp"
@@ -25,13 +26,15 @@ Runout reach(const Path& path, double alpha_degrees, double from) {
     double z0 = path.top().elevation;
     double t = std::tan(radians(alpha_degrees));
     auto gap = [&](double x, double z) { return z - (z0 - (x - x0) * t); };
-    double xa = from;
-    double fa = gap(from, path.elevation_at(from));
-    if (fa >= 0) {
-        return {alpha_degrees, from, path.elevation_at(from)};
+    double xa = std::max(from, x0);
+    double fa = gap(xa, path.elevation_at(xa));
+    // The line starts on the ground at the top; only a meeting further down is a runout.
+    if (fa >= 0 && xa > x0) {
+        return {alpha_degrees, xa, path.elevation_at(xa)};
     }
+    fa = std::min(fa, 0.0);
     for (const auto& b : p) {
-        if (b.distance <= from) {
+        if (b.distance <= xa) {
             continue;
         }
         double fb = gap(b.distance, b.elevation);

@@ -26,6 +26,7 @@ add_executable(firnline_tests
   pcm_test.cpp
   pit_reader_test.cpp
   profile_test.cpp
+  properties_test.cpp
   ram_test.cpp
   rating_test.cpp
   runout_test.cpp

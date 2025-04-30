@@ -86,3 +86,11 @@ TEST_CASE("another regression can be given", "[runout]") {
     // A line at beta from the top meets the ground at the beta point itself.
     CHECK_THAT(*ab.runouts[2].distance, WithinAbs(600, 1e-6));
 }
+
+TEST_CASE("a reach searched from the top looks past the start", "[runout]") {
+    auto r = firn::reach(path(), 29.85);
+    REQUIRE(r.distance.has_value());
+    CHECK_THAT(*r.distance, WithinAbs(695.8, 0.1));
+    auto gentle = firn::reach(path(), 60);
+    CHECK(gentle.distance == 0.0);
+}

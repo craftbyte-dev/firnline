@@ -29,7 +29,8 @@ struct Runout {
 };
 
 /// The distance from the top at which a line at alpha degrees from the top first meets the
-/// ground, searched from a given distance on.
+/// ground again, searched from a given distance on. Searched from the top itself, a path that
+/// starts gentler than alpha runs out where it starts.
 Runout reach(const Path& path, double alpha_degrees, double from = 0);
 
 struct AlphaBeta {
