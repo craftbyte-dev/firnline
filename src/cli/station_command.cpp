@@ -24,7 +24,7 @@ int station_command(Args& args, Streams& io) {
     Table t;
     t.column("date", Table::Align::left).column("HS").column("HN24").column("density");
     t.column("water mm").column("TA min").column("TA max").column("wind").column("gust");
-    t.column("drift h");
+    t.column("drift h").column("drift kg/m").column("warm h");
     double total = 0;
     double water = 0;
     for (const auto& d : days) {
@@ -33,7 +33,8 @@ int station_command(Args& args, Streams& io) {
         t.row({format_date(d.day * 1440), fixed_or_dash(d.hs, 0), fixed(d.new_snow, 0),
                fixed_or_dash(d.density, 0), fixed(d.new_water(), 1), fixed_or_dash(d.ta_min, 1),
                fixed_or_dash(d.ta_max, 1), fixed_or_dash(d.vw_mean, 1),
-               fixed_or_dash(d.gust_max, 1), fixed(d.drift_hours, 0)});
+               fixed_or_dash(d.gust_max, 1), fixed(d.drift_hours, 0), fixed(d.transport, 0),
+               fixed(d.warm_hours, 0)});
     }
     if (format == Format::csv) {
         t.print_csv(io.out);
@@ -44,6 +45,19 @@ int station_command(Args& args, Streams& io) {
                           format_time(records.front().time), format_time(records.back().time));
     io.out << std::format("new snow {} cm holding {} mm of water\n", fixed(total, 0),
                           fixed(water, 0));
+    double carried = 0;
+    double warm = 0;
+    for (const auto& d : days) {
+        carried += d.transport;
+        warm += d.warm_hours;
+    }
+    if (carried > 0) {
+        io.out << std::format("the wind could carry {} kg of snow over each metre of ridge\n",
+                              fixed(carried, 0));
+    }
+    if (warm > 0) {
+        io.out << std::format("the air was above freezing for {} hours\n", fixed(warm, 0));
+    }
     if (auto storm = largest_three_days(days); storm && storm->new_snow > 0) {
         io.out << std::format("most in three days: {} cm up to {}{}\n", fixed(storm->new_snow, 0),
                               format_date(storm->last_day * 1440),

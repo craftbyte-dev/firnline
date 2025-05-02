@@ -119,3 +119,24 @@ TEST_CASE("a storm across midnight is shared between the days, not counted twice
     CHECK_THAT(days[0].new_snow, WithinAbs(10, 1e-9));
     CHECK_THAT(days[1].new_snow, WithinAbs(8, 1e-9));
 }
+
+TEST_CASE("wind carries snow by the 3.8th power of its speed", "[weather]") {
+    CHECK(firn::drift_rate(5) == 0);
+    CHECK_THAT(firn::drift_rate(10), WithinRel(std::pow(10.0, 3.8) / 233847.0, 1e-12));
+    CHECK_THAT(firn::drift_rate(20) / firn::drift_rate(10), WithinRel(std::pow(2.0, 3.8), 1e-12));
+    CHECK(firn::drift_rate(6, 5) > 0);
+}
+
+TEST_CASE("days add up the snow the wind carried", "[weather]") {
+    auto days = firn::daily(storm());
+    CHECK(days[0].transport == 0);
+    CHECK_THAT(days[1].transport, WithinRel(firn::drift_rate(9) * 12 * 3600, 1e-9));
+}
+
+TEST_CASE("hours above freezing are counted", "[weather]") {
+    auto r = firn::parse_station(
+        "time,ta\n2025-03-10 10:00,-1\n2025-03-10 11:00,1.5\n2025-03-10 12:00,2\n"
+        "2025-03-10 13:00,0\n");
+    auto days = firn::daily(r);
+    CHECK_THAT(days[0].warm_hours, WithinAbs(2, 1e-12));
+}

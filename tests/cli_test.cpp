@@ -320,20 +320,16 @@ TEST_CASE("the station command sums each day", "[cli]") {
         "2025-02-12 06:00,131,-11,4\n";
     auto r = run({"station", "-"}, csv);
     REQUIRE(r.status == 0);
-    CHECK_THAT(
-        r.out,
-        ContainsSubstring(
-            "  date         HS  HN24  density  water mm  TA min  TA max  wind  gust  drift h\n"));
-    CHECK_THAT(
-        r.out,
-        ContainsSubstring(
-            "  2025-02-11  132    32       71      22.6    -8.0    -7.0   9.5     -        6\n"));
-    CHECK_THAT(
-        r.out,
-        ContainsSubstring(
-            "  2025-02-12  131     0        -       0.0   -11.0   -11.0   4.0     -        0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  date         HS  HN24  density  water mm  TA min  TA "
+                                        "max  wind  gust  drift h  drift kg/m  warm h\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  2025-02-11  132    32       71      22.6    -8.0    "
+                                        "-7.0   9.5     -        6         487       0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  2025-02-12  131     0        -       0.0   -11.0   "
+                                        "-11.0   4.0     -        0           0       0\n"));
     CHECK_THAT(r.out, ContainsSubstring("5 records from 2025-02-10 06:00 to 2025-02-12 06:00\n"));
     CHECK_THAT(r.out, ContainsSubstring("new snow 32 cm holding 23 mm of water\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("the wind could carry 487 kg of snow over each metre of ridge\n"));
     CHECK_THAT(
         r.out,
         ContainsSubstring(

@@ -25,6 +25,13 @@ double new_snow_density(double air_c) {
     return std::min(200.0, 119.17 + 20.0 * air_c);
 }
 
+double drift_rate(double wind_m_s, double drift_wind) {
+    if (wind_m_s < drift_wind) {
+        return 0;
+    }
+    return std::pow(wind_m_s, 3.8) / 233847.0;
+}
+
 std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions& options) {
     std::vector<Day> out;
     double ta_sum = 0;
@@ -90,8 +97,13 @@ std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions
             }
             previous_hs = r.hs;
         }
+        Minutes span = i + 1 < records.size() ? records[i + 1].time - r.time : 60;
+        double hours = static_cast<double>(std::min<Minutes>(span, 180)) / 60.0;
         if (r.ta) {
             widen(d.ta_min, d.ta_max, *r.ta);
+            if (*r.ta > 0) {
+                d.warm_hours += hours;
+            }
             ta_sum += *r.ta;
             ++ta_n;
         }
@@ -100,8 +112,8 @@ std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions
             vw_sum += *r.vw;
             ++vw_n;
             if (*r.vw >= options.drift_wind) {
-                Minutes span = i + 1 < records.size() ? records[i + 1].time - r.time : 60;
-                d.drift_hours += static_cast<double>(std::min<Minutes>(span, 180)) / 60.0;
+                d.drift_hours += hours;
+                d.transport += drift_rate(*r.vw, options.drift_wind) * hours * 3600.0;
             }
         }
         if (r.vwg) {

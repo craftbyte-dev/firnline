@@ -34,6 +34,8 @@ struct Day {
     std::optional<double> vw_max;
     std::optional<double> gust_max;
     double drift_hours = 0;  ///< hours with the wind at or above the drift speed
+    double transport = 0;    ///< snow the wind could carry over each metre of a ridge, kg/m
+    double warm_hours = 0;   ///< hours with the air above freezing
 
     /// The water in the new snow, mm.
     double new_water() const noexcept { return density ? new_snow * *density / 100.0 : 0; }
@@ -48,6 +50,10 @@ struct Day {
 /// temperature over the records where the snow height rose. Each record stands for the time to the
 /// next one, at most three hours, when counting drift hours.
 std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions& options = {});
+
+/// The rate at which wind carries snow across each metre of width, kg/(m s), by Tabler (1991):
+/// the 3.8th power of the wind speed at 10 m over 233,847. Below the drift speed nothing moves.
+double drift_rate(double wind_m_s, double drift_wind = 7.7);
 
 /// The most new snow in any run of three days in a row, as cm, with the day the run ends on.
 struct Storm {
