@@ -14,6 +14,9 @@ add_executable(firnline_tests
   caaml_test.cpp
   chart_test.cpp
   check_test.cpp
+  cli_output_test.cpp
+  cli_pit_test.cpp
+  cli_terrain_test.cpp
   cli_test.cpp
   density_test.cpp
   field_tests_test.cpp
@@ -34,6 +37,7 @@ add_executable(firnline_tests
   size_test.cpp
   skier_test.cpp
   station_test.cpp
+  table_test.cpp
   text_test.cpp
   thermal_test.cpp
   track_test.cpp
