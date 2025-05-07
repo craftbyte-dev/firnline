@@ -9,14 +9,30 @@ namespace firn::cli {
 int skier_command(Args& args, Streams& io) {
     auto given = args.number("slope");
     double penetration = args.number("penetration").value_or(0);
+    Format format = take_format(args, {Format::json});
     auto files = args.finish(1, 1);
     if (penetration < 0) {
         throw UsageError("--penetration cannot be negative");
     }
     Profile p = load_pit(files[0], io);
     double slope = slope_for(p, given);
-    print_heading(p, io.out);
     auto all = skier_indices(p, slope, penetration);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object();
+        write_site(w, p);
+        w.field("slope", slope).field("penetration", penetration);
+        w.key("indices").begin_array();
+        for (const auto& i : all) {
+            w.begin_object().field("depth", i.depth).field("strength_pa", i.strength);
+            w.field("slab_shear_pa", i.slab_shear).field("skier_shear_pa", i.skier_shear);
+            w.field("natural", i.natural_index()).field("sk38", i.sk38).end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
+    print_heading(p, io.out);
     if (all.empty()) {
         io.out << "no shear frame tests with a depth were recorded\n";
         return 0;

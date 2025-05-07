@@ -88,8 +88,29 @@ TEST_CASE("formats a command does not offer are refused", "[cli]") {
     auto both = run({"load", "--json", "--csv", "-"}, small_pit);
     CHECK(both.status == 2);
     CHECK_THAT(both.err, ContainsSubstring("--json and --csv cannot be given together"));
-    auto json = run({"lemons", "--json", "-"}, small_pit);
+    auto json = run({"temperature", "--json", "-"}, small_pit);
     CHECK(json.status == 2);
     CHECK_THAT(json.err, ContainsSubstring("--json is not offered here"));
     CHECK(run({"stability", "--csv", "-"}, small_pit).status == 2);
+}
+
+TEST_CASE("tests, lemons and skier indices are written as JSON", "[cli]") {
+    std::string pit = std::string(small_pit) + "[tests]\nECTP11 down 40\nSF 0.9 down 40\nCTN\n";
+    auto tests = run({"tests", "--json", "-"}, pit);
+    REQUIRE(tests.status == 0);
+    CHECK_THAT(tests.out,
+               ContainsSubstring("      \"kind\": \"ECT\",\n      \"result\": \"ECTP11\",\n"
+                                 "      \"height\": 50,\n      \"depth\": 40,\n"
+                                 "      \"layer\": \"FC\",\n      \"rating\": \"poor\",\n"
+                                 "      \"propagation\": true,\n"));
+    CHECK_THAT(tests.out,
+               ContainsSubstring("      \"result\": \"CTN\",\n      \"height\": null,\n"));
+    CHECK_THAT(tests.out, ContainsSubstring("  \"worst\": \"poor\"\n}\n"));
+    auto lemons = run({"lemons", "--json", "-"}, pit);
+    CHECK_THAT(lemons.out, ContainsSubstring("\"flags\": [\n        \"soft\",\n        \"hardness "
+                                             "change\",\n        \"skier depth\"\n      ]"));
+    CHECK_THAT(lemons.out, ContainsSubstring("\"critical\": false,"));
+    auto skier = run({"skier", "--json", "-"}, pit);
+    CHECK_THAT(skier.out, ContainsSubstring("  \"slope\": 33,\n  \"penetration\": 0,\n"));
+    CHECK_THAT(skier.out, ContainsSubstring("\"strength_pa\": 585"));
 }

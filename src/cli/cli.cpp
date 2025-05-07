@@ -36,12 +36,14 @@ constexpr std::array<Command, 18> commands{{
      "layer describes. Exits with 3 when there is something to look at and 1 when a pit\n"
      "cannot be read.\n",
      check_command},
-    {"lemons", "count the structural lemons at every interface", "firnline lemons [--csv] PIT",
+    {"lemons", "count the structural lemons at every interface",
+     "firnline lemons [--json | --csv] PIT",
      "Judges each interface between touching layers on the six properties of the threshold\n"
      "sum approach: large grains, a change in grain size, soft snow, a change in hardness,\n"
      "persistent grains and a depth a skier can reach. Five or six mark a structural\n"
      "weakness that is worth a stability test.\n\n"
-     "  --csv   write the table as comma separated values\n",
+     "  --json   write the interfaces and their lemons as JSON\n"
+     "  --csv    write the table as comma separated values\n",
      lemons_command},
     {"load", "weigh each layer and the stress it puts on the snow below",
      "firnline load [--slope DEG] [--json | --csv] PIT",
@@ -99,13 +101,14 @@ constexpr std::array<Command, 18> commands{{
      "  --length M    its length down the slope\n",
      size_command},
     {"skier", "work out skier stability indices at shear frame tests",
-     "firnline skier [--slope DEG] [--penetration CM] PIT",
+     "firnline skier [--slope DEG] [--penetration CM] [--json] PIT",
      "Sets the size corrected shear frame strength against the slab's shear stress and the\n"
      "extra stress of a skier on a 38 degree slope (SK38), and against the slab alone on the\n"
      "pit's own slope (the natural index).\n\n"
      "  --slope DEG        the slope for the natural index; the pit's own slope by default\n"
      "  --penetration CM   how far the skis sink in, which brings the skier closer to the\n"
-     "                     weak layer; 0 by default\n",
+     "                     weak layer; 0 by default\n"
+     "  --json             write the indices as JSON\n",
      skier_command},
     {"stability", "weigh all the evidence of a pit into one rating",
      "firnline stability [--slope DEG] [--json] PIT",
@@ -139,11 +142,12 @@ constexpr std::array<Command, 18> commands{{
      "  --hours H      how long to run; 24 by default\n"
      "  --start HOUR   the clock hour the run starts at; 12 by default\n",
      thermal_command},
-    {"tests", "rate the stability tests of a pit", "firnline tests [--csv] PIT",
+    {"tests", "rate the stability tests of a pit", "firnline tests [--json | --csv] PIT",
      "Rates each compression, extended column, rutschblock and propagation saw test as poor,\n"
      "fair or good, says whether the result shows a fracture able to propagate and names the\n"
      "layer under the failure plane.\n\n"
-     "  --csv   write the table as comma separated values\n",
+     "  --json   write the rated tests as JSON\n"
+     "  --csv    write the table as comma separated values\n",
      tests_command},
     {"track", "follow persistent weak layers through a series of pits",
      "firnline track [--tolerance CM] PIT PIT...",

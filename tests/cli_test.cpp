@@ -56,10 +56,13 @@ TEST_CASE("usage problems show the command's usage", "[cli]") {
 TEST_CASE("help for a command describes its options", "[cli]") {
     auto r = run({"skier", "--help"});
     CHECK(r.status == 0);
-    CHECK_THAT(r.out, StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] PIT\n\n"));
+    CHECK_THAT(
+        r.out,
+        StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] [--json] PIT\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
-    for (const char* name : {"lemons", "load", "profile", "settle", "skier", "station",
-                             "temperature", "tests", "thermal"}) {
+    for (const char* name :
+         {"caaml", "chart", "check", "lemons", "load", "pcm", "profile", "ram", "runout", "settle",
+          "size", "skier", "stability", "station", "temperature", "thermal", "tests", "track"}) {
         INFO(name);
         auto h = run({name, "--help"});
         CHECK(h.status == 0);

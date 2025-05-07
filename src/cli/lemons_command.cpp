@@ -8,9 +8,31 @@
 namespace firn::cli {
 
 int lemons_command(Args& args, Streams& io) {
-    Format format = take_format(args, {Format::csv});
+    Format format = take_format(args, {Format::json, Format::csv});
     auto files = args.finish(1, 1);
     Profile p = load_pit(files[0], io);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object();
+        write_site(w, p);
+        w.key("interfaces").begin_array();
+        for (const auto& i : interfaces(p)) {
+            w.begin_object().field("depth", i.depth).field("height", i.height);
+            w.field("over", i.above->grain_code()).field("under", i.below->grain_code());
+            w.field("weak", i.weak == i.above ? "over" : "under");
+            w.field("lemons", i.sum()).field("judged", i.judged()).field("critical", i.critical());
+            w.key("flags").begin_array();
+            for (int k = 0; k < lemon_count; ++k) {
+                if (i.flags[k]) {
+                    w.value(lemon_name(static_cast<Lemon>(k)));
+                }
+            }
+            w.end_array().end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
     if (format == Format::text) {
         print_heading(p, io.out);
     }
