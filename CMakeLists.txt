@@ -14,6 +14,8 @@ option(FIRNLINE_BUILD_TESTS "Build the test suite" ${PROJECT_IS_TOP_LEVEL})
 option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 include(cmake/Warnings.cmake)
+include(cmake/Coverage.cmake)
+include(GNUInstallDirs)
 
 add_library(firnline_core
   src/assess.cpp
@@ -48,9 +50,12 @@ add_library(firnline_core
   src/weather.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
-target_include_directories(firnline_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_include_directories(firnline_core PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_features(firnline_core PUBLIC cxx_std_20)
 firnline_warnings(firnline_core)
+firnline_coverage(firnline_core)
 
 add_library(firnline_cli
   src/cli/args.cpp
@@ -78,10 +83,20 @@ add_library(firnline::cli ALIAS firnline_cli)
 target_link_libraries(firnline_cli PUBLIC firnline::core)
 target_compile_definitions(firnline_cli PRIVATE FIRNLINE_VERSION="${PROJECT_VERSION}")
 firnline_warnings(firnline_cli)
+firnline_coverage(firnline_cli)
 
 add_executable(firnline src/cli/main.cpp)
 target_link_libraries(firnline PRIVATE firnline::cli)
 firnline_warnings(firnline)
+firnline_coverage(firnline)
+
+install(TARGETS firnline RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS firnline_core EXPORT firnlineTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/firnline DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT firnlineTargets NAMESPACE firnline:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/firnline)
+install(FILES cmake/firnlineConfig.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/firnline)
 
 if(FIRNLINE_BUILD_TESTS)
   enable_testing()

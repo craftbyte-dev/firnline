@@ -45,5 +45,6 @@ add_executable(firnline_tests
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
 target_include_directories(firnline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 firnline_warnings(firnline_tests)
+firnline_coverage(firnline_tests)
 
 catch_discover_tests(firnline_tests)
