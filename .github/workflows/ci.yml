@@ -59,6 +59,32 @@ jobs:
       - name: test
         run: ctest --test-dir build -C ${{ matrix.type }} --output-on-failure --parallel 4
 
+  examples:
+    name: examples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DFIRNLINE_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+      - name: run every command over the examples
+        run: |
+          set -e
+          bin=build/firnline
+          for pit in examples/*.pit examples/season/*.pit; do
+            for command in profile load temperature tests lemons skier stability settle thermal ram check; do
+              $bin $command "$pit" > /dev/null
+            done
+            $bin chart --out "build/$(basename "$pit" .pit).svg" "$pit"
+            $bin caaml "$pit" > /dev/null
+          done
+          $bin track examples/season/2025-02-03.pit examples/season/2025-02-12.pit examples/season/2025-02-26.pit
+          $bin size --depth 43 --width 80 --length 120 examples/combe-noire.pit
+          $bin station examples/combe-noire-station.csv
+          $bin runout examples/grand-couloir-path.csv
+          $bin pcm examples/grand-couloir-path.csv
+
   coverage:
     name: coverage
     runs-on: ubuntu-24.04

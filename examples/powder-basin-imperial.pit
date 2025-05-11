@@ -1,0 +1,29 @@
+# Powder Basin study plot, kept in inches, feet and Fahrenheit.
+[site]
+name = Powder Basin study plot
+date = 2025-01-22 11:00
+observer = TS
+units = imperial
+elevation = 8950
+aspect = NNE
+slope = 34
+air = 18
+hs = 62
+
+[layers]
+62 55 PP   1    F   70  D
+55 44 RG   0.5  4F  180 D
+44 43 SHsu 5-8  F   -   D  buried 14 Jan
+43 20 RG   1    1F  270 D
+20 0  DH   3-5  4F  290 D
+
+[temperatures]
+62 12
+50 17
+40 21
+20 26
+0  31
+
+[tests]
+ECTP16 down 18
+PST 14/40 End down 18

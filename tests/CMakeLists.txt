@@ -19,6 +19,7 @@ add_executable(firnline_tests
   cli_terrain_test.cpp
   cli_test.cpp
   density_test.cpp
+  examples_test.cpp
   field_tests_test.cpp
   grain_test.cpp
   hardness_test.cpp
@@ -44,6 +45,7 @@ add_executable(firnline_tests
   weather_test.cpp)
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
 target_include_directories(firnline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+target_compile_definitions(firnline_tests PRIVATE FIRNLINE_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 firnline_warnings(firnline_tests)
 firnline_coverage(firnline_tests)
 

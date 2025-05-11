@@ -1,0 +1,19 @@
+# Grand Combe study slope, the series for following the buried surface hoar.
+[site]
+name = Grand Combe study slope
+date = 2025-02-26 12:05
+elevation = 2290
+aspect = N
+slope = 34
+hs = 182
+
+[layers]
+182 160 RG 0.5 4F 190 D
+160 125 RG 0.5 1F 230 D
+125 123 SHxr 3-4 4F- - D
+123 57 RG 0.5 1F+ 255 D
+57 0 DHcp 3-4 4F 300 D
+
+[tests]
+ECTN21 down 57
+CT24 RP down 57

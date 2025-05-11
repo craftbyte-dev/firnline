@@ -1,0 +1,57 @@
+# Study plot below the Combe Noire couloir, north east aspect.
+# Buried surface hoar from the clear spell at the end of January lies under a wind slab.
+[site]
+name = Combe Noire study slope
+date = 2025-02-11 10:40
+observer = MR
+elevation = 2380
+aspect = NE
+slope = 36
+air = -6.5
+hs = 165
+
+[layers]
+# top bottom grain size  hardness density wetness comment
+165 158 PP     1      F    65  D
+158 141 DFdc   0.5-1  4F   120 D
+141 122 RGwp   0.5    1F   245 D   wind slab
+122 119 SHsu   4-6    F-   -   D   buried 30 Jan
+119 85  RG     0.5-1  1F+  280 D
+85  80  MFcr   1-2    K    -   D   rain crust 18 Jan
+80  32  FC     1-1.5  4F   270 D
+32  0   DHcp   2-4    1F-  300 D
+
+[temperatures]
+165 -9.0
+155 -7.8
+145 -6.9
+135 -6.1
+125 -5.2
+115 -4.6
+100 -3.8
+80  -2.7
+60  -1.9
+40  -1.2
+20  -0.7
+0   -0.3
+
+[tests]
+ECTP12 down 43
+CT14 SP down 43
+CT23 RP down 85
+RB3 WB down 43
+PST 32/100 End down 43
+SF 0.62 down 43
+SF 1.45 down 85
+
+[ram]
+hammer = 1
+tube = 1
+0  0  8
+2  10 20
+3  20 30
+4  20 44
+2  40 47
+5  40 82
+2  50 86
+4  40 120
