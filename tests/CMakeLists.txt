@@ -33,6 +33,7 @@ add_executable(firnline_tests
   properties_test.cpp
   ram_test.cpp
   rating_test.cpp
+  readme_test.cpp
   runout_test.cpp
   settle_test.cpp
   size_test.cpp

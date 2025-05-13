@@ -176,6 +176,17 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
     }
     const std::string& name = words[0];
     if (name == "help" || name == "--help" || name == "-h") {
+        if (words.size() > 1) {
+            for (const auto& c : commands) {
+                if (c.name == words[1]) {
+                    out << "usage: " << c.usage << "\n\n" << c.details;
+                    return 0;
+                }
+            }
+            err << "firnline: no help for '" << words[1] << "', which is not a command\n";
+            print_usage(err);
+            return 2;
+        }
         print_usage(out);
         return 0;
     }
