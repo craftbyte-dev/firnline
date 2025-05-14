@@ -43,7 +43,8 @@ add_executable(firnline_tests
   text_test.cpp
   thermal_test.cpp
   track_test.cpp
-  weather_test.cpp)
+  weather_test.cpp
+  wet_test.cpp)
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
 target_include_directories(firnline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 target_compile_definitions(firnline_tests PRIVATE FIRNLINE_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")

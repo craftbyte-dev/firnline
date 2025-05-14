@@ -251,3 +251,19 @@ TEST_CASE("the size command weighs the slab and names its size", "[cli]") {
     CHECK(run({"size", "--depth", "40", "--width", "0", "--length", "5", "-"}, small_pit).status ==
           2);
 }
+
+TEST_CASE("the wet command finds water and barriers", "[cli]") {
+    auto r =
+        run({"wet", "-"},
+            "[layers]\n100 80 RG 0.5 1F 300 W\n80 0 MF 2 P 400 D\n[temperatures]\n100 0\n0 0\n");
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  top  bottom  grain  water    mm\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  100      80  RG     W      11.0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("wet from the surface down to 20 cm\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring(
+                   "capillary barrier 20 cm deep: RG over MF, with water already above it\n"));
+    CHECK_THAT(r.out, ContainsSubstring("the pack is isothermal"));
+    auto dry = run({"wet", "-"}, small_pit);
+    CHECK_THAT(dry.out, ContainsSubstring("every layer is dry\n"));
+}

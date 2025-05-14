@@ -73,7 +73,7 @@ jobs:
           set -e
           bin=build/firnline
           for pit in examples/*.pit examples/season/*.pit; do
-            for command in profile load temperature tests lemons skier stability settle thermal ram check; do
+            for command in profile load temperature tests lemons skier stability settle thermal ram wet check; do
               $bin $command "$pit" > /dev/null
             done
             $bin chart --out "build/$(basename "$pit" .pit).svg" "$pit"

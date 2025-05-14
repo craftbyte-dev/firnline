@@ -59,6 +59,7 @@ TEST_CASE("every pit command runs over every example pit", "[examples]") {
                                                          {"settle"},
                                                          {"thermal"},
                                                          {"ram"},
+                                                         {"wet"},
                                                          {"chart"},
                                                          {"caaml"},
                                                          {"check"}};

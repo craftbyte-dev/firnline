@@ -60,9 +60,9 @@ TEST_CASE("help for a command describes its options", "[cli]") {
         r.out,
         StartsWith("usage: firnline skier [--slope DEG] [--penetration CM] [--json] PIT\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("  --penetration CM"));
-    for (const char* name :
-         {"caaml", "chart", "check", "lemons", "load", "pcm", "profile", "ram", "runout", "settle",
-          "size", "skier", "stability", "station", "temperature", "thermal", "tests", "track"}) {
+    for (const char* name : {"caaml", "chart", "check", "lemons", "load", "pcm", "profile", "ram",
+                             "runout", "settle", "size", "skier", "stability", "station",
+                             "temperature", "thermal", "tests", "track", "wet"}) {
         INFO(name);
         auto h = run({name, "--help"});
         CHECK(h.status == 0);
