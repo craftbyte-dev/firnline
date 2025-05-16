@@ -2,6 +2,7 @@
 
 #include "commands.hpp"
 #include "firnline/table.hpp"
+#include "firnline/thermal.hpp"
 #include "firnline/wet.hpp"
 
 namespace firn::cli {
@@ -35,6 +36,10 @@ int wet_command(Args& args, Streams& io) {
     if (a.isothermal) {
         io.out << (*a.isothermal ? "the pack is isothermal and can carry water to the ground\n"
                                  : "the pack is still below freezing in places\n");
+    }
+    if (auto cc = cold_content(p); cc && cc->melt_mm() >= 0.05) {
+        io.out << std::format("{} mm of meltwater would have to refreeze before it is all at 0 C\n",
+                              fixed(cc->melt_mm(), 1));
     }
     return 0;
 }

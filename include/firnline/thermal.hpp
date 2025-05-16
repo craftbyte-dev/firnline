@@ -36,4 +36,19 @@ std::vector<Gradient> layer_gradients(const Profile& profile);
 /// The default depth of 30 cm follows Birkeland (1998). Nothing when no readings reach it.
 std::optional<Gradient> near_surface_gradient(const Profile& profile, double depth_cm = 30);
 
+/// The latent heat of fusion of ice, J/kg.
+inline constexpr double fusion_heat = 334000.0;
+
+/// The energy it would take to warm the whole pack to 0 C.
+struct ColdContent {
+    double joules_m2;  ///< J per square metre of slope
+    /// The meltwater whose refreezing would release as much, mm: once that much water has
+    /// soaked in and frozen, the pack is isothermal.
+    double melt_mm() const noexcept { return joules_m2 / fusion_heat; }
+};
+
+/// The cold content of the pack, from each layer's density and the temperature the readings
+/// give at its middle, taking the specific heat of ice for the snow. Nothing without readings.
+std::optional<ColdContent> cold_content(const Profile& profile);
+
 }  // namespace firn

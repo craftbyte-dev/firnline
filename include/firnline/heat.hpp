@@ -42,13 +42,21 @@ struct HeatRun {
     std::vector<double> start;               ///< C at each height when the run begins
     std::vector<double> end;                 ///< C at each height when it ends
     std::vector<double> strongest_gradient;  ///< the largest |dT/dz| over the span, C/m
+    std::vector<double> capacity;            ///< heat capacity at each grid point, J/(m3 K)
     double hours = 0;
+
+    /// The energy to warm the pack to 0 C at the start and at the end of the run, J/m2.
+    double start_cold_content() const { return cold_content(start); }
+    double end_cold_content() const { return cold_content(end); }
 
     /// The temperature at a height at the end of the run, interpolated on the grid.
     double end_at(double height) const;
 
     /// The grid point closest to a height.
     std::size_t nearest(double height) const;
+
+  private:
+    double cold_content(const std::vector<double>& t) const;
 };
 
 /// Runs heat conduction through the pit with a Crank-Nicolson scheme: each cell takes the density

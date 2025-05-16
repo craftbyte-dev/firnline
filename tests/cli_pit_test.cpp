@@ -61,6 +61,8 @@ TEST_CASE("the temperature command flags strong gradients", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("      80     10    -9.0          30.0  strong\n"));
     CHECK_THAT(r.out, ContainsSubstring("       0     90    -1.0          10.0  strong\n"));
     CHECK_THAT(r.out, ContainsSubstring("near surface: 30.0 C/m from 90 to 80 cm, strong enough"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "cold content 1865 kJ/m2, as much as 5.6 mm of meltwater refreezing\n"));
 }
 
 TEST_CASE("the temperature command says when there are no readings", "[cli]") {
@@ -266,4 +268,11 @@ TEST_CASE("the wet command finds water and barriers", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("the pack is isothermal"));
     auto dry = run({"wet", "-"}, small_pit);
     CHECK_THAT(dry.out, ContainsSubstring("every layer is dry\n"));
+}
+
+TEST_CASE("the wet command says how much meltwater the pack could still freeze", "[cli]") {
+    auto r = run({"wet", "-"}, "[layers]\n100 0 RG 0.5 1F 300 M\n[temperatures]\n100 -4\n0 0\n");
+    CHECK_THAT(r.out, ContainsSubstring("the pack is still below freezing in places\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "3.8 mm of meltwater would have to refreeze before it is all at 0 C\n"));
 }

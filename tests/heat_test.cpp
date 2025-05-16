@@ -108,3 +108,13 @@ TEST_CASE("a heat run refuses options it cannot use", "[heat]") {
     o.span_cm = 0;
     CHECK_THROWS_AS(firn::run_heat(uniform(50), {}, o), std::invalid_argument);
 }
+
+TEST_CASE("a heat run reports its cold content at the start and the end", "[heat]") {
+    // 100 cm at 300 kg/m3 starting at -5 C throughout, then cooled from the surface.
+    auto run = firn::run_heat(uniform(100, "100 -5\n0 -5\n"), {-15, 0, 12});
+    // The ground is held at the reading, so the grid starts at -5 C everywhere.
+    CHECK_THAT(run.start_cold_content(), WithinAbs(300 * 2090 * 5 * 1.0, 1.0));
+    CHECK(run.end_cold_content() > run.start_cold_content());
+    auto warm = firn::run_heat(uniform(100, "100 -5\n0 -5\n"), {0, 0, 12});
+    CHECK(warm.end_cold_content() < warm.start_cold_content());
+}

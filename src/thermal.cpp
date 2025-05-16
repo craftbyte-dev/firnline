@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "firnline/density.hpp"
+#include "firnline/heat.hpp"
+
 namespace firn {
 
 namespace {
@@ -77,6 +80,18 @@ std::optional<Gradient> near_surface_gradient(const Profile& profile, double dep
         }
     }
     return best;
+}
+
+std::optional<ColdContent> cold_content(const Profile& profile) {
+    if (profile.temperatures().empty()) {
+        return std::nullopt;
+    }
+    double joules = 0;
+    for (const auto& l : profile.layers()) {
+        double t = std::min(*temperature_at(profile, l.middle()), 0.0);
+        joules += density_of(l).kg_m3 * ice_specific_heat * -t * l.thickness() / 100.0;
+    }
+    return ColdContent{joules};
 }
 
 }  // namespace firn

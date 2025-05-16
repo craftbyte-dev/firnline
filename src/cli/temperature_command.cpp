@@ -41,6 +41,10 @@ int temperature_command(Args& args, Streams& io) {
     t.print(io.out);
     io.out << "\ngradients are from the reading above; strong means at least "
            << fixed(strong_gradient, 0) << " C/m, where facets grow\n";
+    if (auto cc = cold_content(p)) {
+        io.out << std::format("cold content {} kJ/m2, as much as {} mm of meltwater refreezing\n",
+                              fixed(cc->joules_m2 / 1000, 0), fixed(cc->melt_mm(), 1));
+    }
     if (auto near = near_surface_gradient(p)) {
         io.out << std::format("near surface: {} C/m from {} to {} cm{}\n", fixed(near->per_m, 1),
                               fixed(near->top, 0), fixed(near->bottom, 0),

@@ -76,6 +76,16 @@ double HeatRun::end_at(double height) const {
     return end[i - 1] + f * (end[i] - end[i - 1]);
 }
 
+double HeatRun::cold_content(const std::vector<double>& t) const {
+    // The trapezoid rule over the grid, each point carrying half of each cell it bounds.
+    double joules = 0;
+    for (std::size_t i = 0; i + 1 < heights.size(); ++i) {
+        double dz = (heights[i + 1] - heights[i]) / 100.0;
+        joules += dz / 2 * (capacity[i] * -t[i] + capacity[i + 1] * -t[i + 1]);
+    }
+    return joules;
+}
+
 std::size_t HeatRun::nearest(double height) const {
     auto it = std::lower_bound(heights.begin(), heights.end(), height);
     if (it == heights.end()) {
@@ -113,6 +123,7 @@ HeatRun run_heat(const Profile& profile, const SurfaceForcing& surface,
         run.heights.push_back(h);
         capacity[i] = density_at(profile, h) * ice_specific_heat;
     }
+    run.capacity = capacity;
     for (std::size_t i = 0; i < cells; ++i) {
         double mid = (run.heights[i] + run.heights[i + 1]) / 2;
         k_face[i] = conductivity(density_at(profile, mid));

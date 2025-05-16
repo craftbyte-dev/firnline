@@ -77,3 +77,19 @@ TEST_CASE("the near surface gradient is the strongest in the top 30 cm", "[therm
     auto deep = firn::near_surface_gradient(pit("60 -4\n0 -1\n"));
     CHECK_FALSE(deep.has_value());
 }
+
+TEST_CASE("cold content is what it takes to warm the pack to freezing", "[thermal]") {
+    // 20 cm at 80, 40 cm at 220 and 60 cm at 260 kg/m3, all at -5 C.
+    auto p = pit("120 -5\n0 -5\n");
+    auto cc = firn::cold_content(p);
+    REQUIRE(cc.has_value());
+    double kg = 80 * 0.2 + 220 * 0.4 + 260 * 0.6;
+    CHECK_THAT(cc->joules_m2, WithinAbs(kg * 2090 * 5, 1e-6));
+    CHECK_THAT(cc->melt_mm(), WithinAbs(kg * 2090 * 5 / 334000, 1e-9));
+    CHECK_FALSE(firn::cold_content(pit("")).has_value());
+}
+
+TEST_CASE("a pack at freezing has no cold content", "[thermal]") {
+    auto cc = firn::cold_content(pit("120 0\n0 0\n"));
+    CHECK(cc->joules_m2 == 0);
+}
