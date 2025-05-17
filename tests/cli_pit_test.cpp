@@ -153,6 +153,7 @@ TEST_CASE("the thermal command runs a day of cooling", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("      90      0     -4.0  -16.0"));
     CHECK_THAT(r.out, ContainsSubstring("facets"));
     CHECK_THAT(r.out, ContainsSubstring("       0     90     -1.0   -1.0"));
+    CHECK_THAT(r.out, ContainsSubstring("at the end, cooled by the surface\n"));
 }
 
 TEST_CASE("the thermal command checks its options", "[cli]") {

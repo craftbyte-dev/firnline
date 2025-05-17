@@ -31,8 +31,9 @@ TEST_CASE("path profiles read distances and elevations", "[runout]") {
 }
 
 TEST_CASE("bad path files are refused", "[runout]") {
-    CHECK_THROWS_WITH(firn::parse_path("x,y\n0,1\n"),
-                      "line 1: a path file starts with the header distance,elevation");
+    CHECK_THROWS_WITH(
+        firn::parse_path("x,y\n0,1\n"),
+        "line 1: a path file starts with the header distance,elevation and may add mu,md");
     CHECK_THROWS_WITH(firn::parse_path("distance,elevation\n0,2000\n0,1900\n"),
                       "line 3: path distances must grow from the top down");
     CHECK_THROWS_WITH(firn::parse_path("distance,elevation\n0,2000\nfar,1900\n"),

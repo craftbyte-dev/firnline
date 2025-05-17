@@ -13,7 +13,6 @@ PcmRun run_pcm(const Path& path, const PcmOptions& options) {
         throw std::invalid_argument("the PCM model needs mu >= 0, M/D > 0 and a flow density");
     }
     const auto& p = path.points();
-    double md = options.md;
     PcmRun run;
     run.points.push_back({p[0].distance, p[0].elevation, 0, 0});
     double v2 = 0;
@@ -27,7 +26,9 @@ PcmRun run_pcm(const Path& path, const PcmOptions& options) {
             double c = std::cos(previous_theta - theta);
             v2 *= c * c;
         }
-        double a = gravity * (std::sin(theta) - options.mu * std::cos(theta));
+        double mu = p[i].mu.value_or(options.mu);
+        double md = p[i].md.value_or(options.md);
+        double a = gravity * (std::sin(theta) - mu * std::cos(theta));
         double fade = std::exp(-2 * length / md);
         double end = a * md * (1 - fade) + v2 * fade;
         if (end <= 0) {

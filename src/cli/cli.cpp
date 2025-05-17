@@ -58,7 +58,8 @@ constexpr std::array<Command, 19> commands{{
      "firnline pcm [--mu MU] [--md M] [--density KG/M3] [--csv] PATH.csv",
      "Runs the centre of mass of an avalanche from rest at the top of the path with the\n"
      "Perla, Cheng and McClung model and prints its speed and impact pressure at each\n"
-     "point, what that pressure would damage, and where it stops.\n\n"
+     "point, what that pressure would damage, and where it stops. A path file with mu and\n"
+     "md columns sets them segment by segment.\n\n"
      "  --mu MU          sliding friction; 0.25 by default\n"
      "  --md M           mass to drag ratio in metres; 1000 by default\n"
      "  --density KG/M3  flow density for impact pressure; 300 by default\n"

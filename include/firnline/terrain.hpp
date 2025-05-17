@@ -12,6 +12,10 @@ namespace firn {
 struct PathPoint {
     double distance;   ///< horizontal distance from the top, m
     double elevation;  ///< m above sea level
+    /// The sliding friction and mass to drag ratio of the segment that starts here, when the
+    /// path gives them: a forest or a gully can slow an avalanche more than open slopes do.
+    std::optional<double> mu = std::nullopt;
+    std::optional<double> md = std::nullopt;
 };
 
 /// The long profile of a path, read down the fall line.
@@ -39,7 +43,9 @@ class Path {
     std::vector<PathPoint> points_;
 };
 
-/// Reads a path profile as comma separated "distance,elevation" rows under a header row.
+/// Reads a path profile as comma separated "distance,elevation" rows under a header row. Two
+/// more columns, "mu" and "md", may give the friction and mass to drag ratio of the segment
+/// starting at each point; an empty cell or "-" leaves the run's own value.
 Path parse_path(std::string_view text);
 Path read_path(std::istream& in);
 Path read_path_file(const std::filesystem::path& path);

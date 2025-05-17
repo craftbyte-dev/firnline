@@ -37,7 +37,8 @@ struct PcmRun {
 ///     v^2 = a M/D (1 - exp(-2 L / (M/D))) + v0^2 exp(-2 L / (M/D))
 ///
 /// and where the path bends to a gentler slope the speed entering the next segment is cut by
-/// the cosine of the bend. Throws std::invalid_argument for a friction that is negative or a mass
+/// the cosine of the bend. A segment that gives its own mu or M/D uses it in place of the
+/// options. Throws std::invalid_argument for a friction that is negative or a mass
 /// to drag ratio that is not positive.
 PcmRun run_pcm(const Path& path, const PcmOptions& options = {});
 

@@ -54,6 +54,11 @@ int thermal_command(Args& args, Streams& io) {
     t.print(io.out);
     io.out
         << "\nstrongest is the largest gradient over the 10 cm around each height during the run\n";
+    double before = run.start_cold_content();
+    double after = run.end_cold_content();
+    io.out << std::format(
+        "cold content {} kJ/m2 at the start and {} at the end, {} by the surface\n",
+        fixed(before / 1000, 0), fixed(after / 1000, 0), after >= before ? "cooled" : "warmed");
     return 0;
 }
 

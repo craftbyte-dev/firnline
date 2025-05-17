@@ -58,7 +58,7 @@ std::optional<double> Path::first_flattening(double degrees) const {
 
 Path parse_path(std::string_view all) {
     std::vector<PathPoint> points;
-    bool header = false;
+    std::size_t columns = 0;
     for (const auto& l : text::lines(all)) {
         int line = l.number;
         std::string_view s = text::strip_comment(l.text);
@@ -66,23 +66,51 @@ Path parse_path(std::string_view all) {
             continue;
         }
         auto cells = text::split(s, ',');
-        if (!header) {
-            if (cells.size() != 2 || !text::iequals(cells[0], "distance") ||
-                !text::iequals(cells[1], "elevation")) {
-                throw InputError("a path file starts with the header distance,elevation", line);
+        if (columns == 0) {
+            bool known = cells.size() >= 2 && text::iequals(cells[0], "distance") &&
+                         text::iequals(cells[1], "elevation");
+            if (known && cells.size() >= 3) {
+                known = text::iequals(cells[2], "mu") &&
+                        (cells.size() == 3 || (cells.size() == 4 && text::iequals(cells[3], "md")));
             }
-            header = true;
+            if (!known) {
+                throw InputError(
+                    "a path file starts with the header distance,elevation and may add mu,md",
+                    line);
+            }
+            columns = cells.size();
             continue;
         }
-        auto d = cells.size() == 2 ? text::number(cells[0]) : std::nullopt;
-        auto z = cells.size() == 2 ? text::number(cells[1]) : std::nullopt;
+        if (cells.size() != columns) {
+            throw InputError(std::format("expected {} cells, found {}", columns, cells.size()),
+                             line);
+        }
+        auto d = text::number(cells[0]);
+        auto z = text::number(cells[1]);
         if (!d || !z) {
             throw InputError("expected a distance and an elevation in metres", line);
         }
         if (!points.empty() && *d <= points.back().distance) {
             throw InputError("path distances must grow from the top down", line);
         }
-        points.push_back({*d, *z});
+        PathPoint point{*d, *z};
+        auto optional = [&](std::size_t i, const char* what) -> std::optional<double> {
+            if (i >= cells.size() || cells[i].empty() || cells[i] == "-") {
+                return std::nullopt;
+            }
+            auto v = text::number(cells[i]);
+            if (!v || *v < 0) {
+                throw InputError(
+                    std::format("{} '{}' is not a number of zero or more", what, cells[i]), line);
+            }
+            return v;
+        };
+        point.mu = optional(2, "mu");
+        point.md = optional(3, "md");
+        if (point.md && *point.md == 0) {
+            throw InputError("md must be above zero", line);
+        }
+        points.push_back(point);
     }
     return Path(std::move(points));
 }
