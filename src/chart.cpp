@@ -4,6 +4,10 @@
 #include <cmath>
 #include <format>
 #include <stdexcept>
+#include <vector>
+
+#include "firnline/lemons.hpp"
+#include "firnline/ram.hpp"
 
 namespace firn {
 
@@ -12,7 +16,7 @@ namespace {
 constexpr double margin_left = 56;
 constexpr double margin_right = 120;
 constexpr double margin_top = 48;
-constexpr double margin_bottom = 40;
+constexpr double margin_bottom = 52;
 constexpr double hardest = 6;
 
 /// A round number of degrees for the coldest end of the temperature scale.
@@ -152,6 +156,59 @@ void write_chart(const Profile& p, std::ostream& out, const ChartOptions& option
         out << std::format("    <path d=\"M{} {} l-8 -4 v8 z\"/>\n", num(right + 64), num(y));
         out << std::format("    <text x=\"{}\" y=\"{}\" dominant-baseline=\"middle\">{}</text>\n",
                            num(right + 68), num(y), xml_escape(t.code()));
+    }
+    out << "  </g>\n";
+
+    if (p.ram() && !p.ram()->steps.empty()) {
+        // The ram profile as a stepped line on the hardness scale, each step at the hardness
+        // its resistance suggests.
+        out << "  <polyline class=\"ram\" fill=\"none\" stroke=\"#555555\" stroke-width=\"1\" "
+               "stroke-dasharray=\"4 2\" points=\"";
+        bool first = true;
+        for (const auto& r : ram_layers(*p.ram())) {
+            double x = x_of_hardness(std::min(hardness_from_ram(r.resistance), hardest));
+            for (double depth : {r.top_depth, r.bottom_depth}) {
+                out << (first ? "" : " ") << num(x) << ',' << num(y_of(p.height() - depth));
+                first = false;
+            }
+        }
+        out << "\"/>\n";
+    }
+
+    out << "  <g class=\"lemons\" fill=\"#e0a800\" stroke=\"#7a5c00\">\n";
+    for (const auto& i : interfaces(p)) {
+        if (!i.critical()) {
+            continue;
+        }
+        double y = y_of(i.height);
+        out << std::format(
+            "    <circle cx=\"{}\" cy=\"{}\" r=\"4\"><title>{} lemons at {:g} cm "
+            "deep</title></circle>\n",
+            num(margin_left + 8), num(y), i.sum(), i.depth);
+    }
+    out << "  </g>\n";
+
+    // A legend of the grain classes in the pit, in the order the classification lists them.
+    std::vector<GrainClass> present;
+    for (auto c : {GrainClass::PP, GrainClass::MM, GrainClass::DF, GrainClass::RG, GrainClass::FC,
+                   GrainClass::DH, GrainClass::SH, GrainClass::MF, GrainClass::IF}) {
+        for (const auto& l : p.layers()) {
+            if (l.form.main() == c) {
+                present.push_back(c);
+                break;
+            }
+        }
+    }
+    out << "  <g class=\"legend\">\n";
+    for (std::size_t k = 0; k < present.size(); ++k) {
+        double x = margin_left + static_cast<double>(k) * 48;
+        double y = bottom + 26;
+        out << std::format(
+            "    <rect x=\"{}\" y=\"{}\" width=\"10\" height=\"10\" fill=\"{}\" "
+            "stroke=\"#333333\" stroke-width=\"0.5\"/>\n",
+            num(x), num(y), grain_colour(present[k]));
+        out << std::format("    <text x=\"{}\" y=\"{}\">{}</text>\n", num(x + 14), num(y + 9),
+                           class_code(present[k]));
     }
     out << "  </g>\n";
 
