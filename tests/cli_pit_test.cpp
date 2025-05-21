@@ -27,7 +27,9 @@ TEST_CASE("the profile command prints the site and every layer", "[cli]") {
           "   70      52     20  RG     0.5    1F        230  D\n"
           "   50       0     40  FC     1-1.5  4F        270  D\n"
           "\n"
-          "3 layers, 2 cm in 1 gap not described\n");
+          "3 layers, 2 cm in 1 gap not described\n"
+          "water 195 mm, bulk density 217 kg/m3, 88 cm weighed\n"
+          "persistent grains 50 cm, 56% of the pack, the deepest from 40 cm; 0 crusts\n");
 }
 
 TEST_CASE("the load command weighs each layer", "[cli]") {

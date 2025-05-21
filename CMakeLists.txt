@@ -42,6 +42,7 @@ add_library(firnline_core
   src/size.cpp
   src/skier.cpp
   src/station.cpp
+  src/summary.cpp
   src/table.cpp
   src/terrain.cpp
   src/text.cpp

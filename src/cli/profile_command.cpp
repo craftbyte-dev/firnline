@@ -1,6 +1,7 @@
 #include <format>
 
 #include "commands.hpp"
+#include "firnline/summary.hpp"
 #include "firnline/table.hpp"
 
 namespace firn::cli {
@@ -39,6 +40,13 @@ void write_json(const Profile& p, std::ostream& out) {
         w.field("comment", l.comment).end_object();
     }
     w.end_array();
+    PitSummary sum = summarise(p);
+    w.key("summary").begin_object();
+    w.field("swe", sum.swe).field("bulk_density", sum.bulk_density);
+    w.field("persistent_cm", sum.persistent_cm).field("crusts", sum.crusts);
+    w.field("weighed_cm", sum.weighed_cm).field("mean_temperature", sum.mean_celsius);
+    w.field("deepest_persistent", sum.deepest_persistent);
+    w.end_object();
     w.key("gaps").begin_array();
     for (const auto& g : p.gaps()) {
         w.begin_object().field("top", g.top).field("bottom", g.bottom).end_object();
@@ -87,6 +95,18 @@ int profile_command(Args& args, Streams& io) {
                               gaps.size() == 1 ? "1 gap" : std::to_string(gaps.size()) + " gaps");
     }
     io.out << '\n';
+    PitSummary sum = summarise(p);
+    io.out << std::format("water {} mm, bulk density {} kg/m3, {} cm weighed\n", fixed(sum.swe, 0),
+                          fixed(sum.bulk_density, 0), fixed(sum.weighed_cm, 0));
+    io.out << std::format("persistent grains {} cm, {}% of the pack", fixed(sum.persistent_cm, 0),
+                          fixed(sum.persistent_share() * 100, 0));
+    if (sum.deepest_persistent) {
+        io.out << std::format(", the deepest from {} cm", fixed(*sum.deepest_persistent, 0));
+    }
+    io.out << std::format("; {} {}\n", sum.crusts, sum.crusts == 1 ? "crust" : "crusts");
+    if (sum.mean_celsius) {
+        io.out << std::format("mean snow temperature {} C\n", fixed(*sum.mean_celsius, 1));
+    }
     return 0;
 }
 

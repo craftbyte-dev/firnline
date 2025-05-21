@@ -26,6 +26,7 @@ TEST_CASE("the profile command writes JSON", "[cli]") {
                                         "        \"largest\": 1.5\n      },\n"));
     CHECK_THAT(r.out, ContainsSubstring("\"code\": \"4F\",\n        \"index\": 2\n"));
     CHECK_THAT(r.out, ContainsSubstring("      \"comment\": \"new snow\"\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  \"summary\": {\n    \"swe\": 195,\n"));
     CHECK_THAT(
         r.out,
         ContainsSubstring(
