@@ -120,11 +120,14 @@ constexpr std::array<Command, 19> commands{{
      "  --json        write the assessment as JSON\n",
      stability_command},
     {"station", "sum weather station records day by day",
-     "firnline station [--drift-wind M/S] [--csv] RECORDS.csv",
+     "firnline station [--drift-wind M/S] [--spike CM] [--json | --csv] RECORDS.csv",
      "Reads automatic station records with a header row naming time, hs, ta, vw, vwg, dw\n"
      "and rh, and prints each day's snow height, new snow and its density and water, the\n"
      "air temperature range, wind and the hours the wind could drift snow.\n\n"
      "  --drift-wind M/S   the mean wind that starts drift; 7.7 by default\n"
+     "  --spike CM         take out snow heights that jump this far and come straight\n"
+     "                     back; 10 by default\n"
+     "  --json             write the days as JSON\n"
      "  --csv              write the daily table as comma separated values\n",
      station_command},
     {"temperature", "print snow temperatures and the gradients between them",

@@ -140,3 +140,34 @@ TEST_CASE("hours above freezing are counted", "[weather]") {
     auto days = firn::daily(r);
     CHECK_THAT(days[0].warm_hours, WithinAbs(2, 1e-12));
 }
+
+TEST_CASE("a snow height that jumps and comes straight back is taken out", "[weather]") {
+    auto r = firn::parse_station(
+        "time,hs\n2025-02-10 06:00,100\n2025-02-10 07:00,135\n2025-02-10 08:00,101\n"
+        "2025-02-10 09:00,70\n2025-02-10 10:00,101\n2025-02-10 11:00,102\n");
+    auto d = firn::despike(r);
+    CHECK(d.removed == 2);
+    CHECK_FALSE(d.records[1].hs.has_value());
+    CHECK_FALSE(d.records[3].hs.has_value());
+    CHECK(d.records[5].hs == 102);
+    CHECK(firn::daily(d.records)[0].new_snow == 2);
+    CHECK(firn::daily(r)[0].new_snow == 35);
+}
+
+TEST_CASE("a real step in the snow height is kept", "[weather]") {
+    auto r = firn::parse_station(
+        "time,hs\n2025-02-10 06:00,100\n2025-02-10 07:00,115\n2025-02-10 08:00,130\n");
+    CHECK(firn::despike(r).removed == 0);
+    CHECK(firn::despike(r, 5).removed == 0);
+}
+
+TEST_CASE("stretches without records are found", "[weather]") {
+    auto r = firn::parse_station(
+        "time,hs\n2025-02-10 06:00,100\n2025-02-10 07:00,100\n2025-02-10 08:00,100\n"
+        "2025-02-10 15:00,100\n2025-02-10 16:00,100\n");
+    auto gaps = firn::outages(r);
+    REQUIRE(gaps.size() == 1);
+    CHECK(firn::format_time(gaps[0].from) == "2025-02-10 08:00");
+    CHECK(firn::format_time(gaps[0].to) == "2025-02-10 15:00");
+    CHECK(firn::outages(firn::parse_station("time\n2025-02-10 06:00\n")).empty());
+}

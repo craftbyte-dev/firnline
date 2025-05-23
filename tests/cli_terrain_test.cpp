@@ -68,3 +68,23 @@ TEST_CASE("the pcm command prints speed and pressure down the path", "[cli]") {
     CHECK(run({"pcm", "--md", "0", "-"}, "").status == 2);
     CHECK(run({"pcm", "--density", "1000", "-"}, "").status == 2);
 }
+
+TEST_CASE("the station command cleans spikes, reports outages and writes JSON", "[cli]") {
+    std::string csv =
+        "time,hs\n2025-02-10 06:00,100\n2025-02-10 07:00,140\n2025-02-10 08:00,100\n"
+        "2025-02-10 09:00,100\n2025-02-10 18:00,104\n2025-02-10 19:00,104\n";
+    auto r = run({"station", "-"}, csv);
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "took out 1 snow height reading that jumped and came straight back\n"));
+    CHECK_THAT(r.out, ContainsSubstring("no records from 2025-02-10 09:00 to 2025-02-10 18:00\n"));
+    CHECK_THAT(r.out, ContainsSubstring("new snow 4 cm"));
+    auto j = run({"station", "--json", "-"}, csv);
+    CHECK_THAT(j.out, ContainsSubstring("  \"records\": 6,\n  \"spikes_removed\": 1,\n"));
+    CHECK_THAT(
+        j.out,
+        ContainsSubstring(
+            "      \"date\": \"2025-02-10\",\n      \"hs\": 104,\n      \"new_snow\": 4,\n"));
+    CHECK_THAT(j.out, ContainsSubstring("\"from\": \"2025-02-10 09:00\""));
+    CHECK(run({"station", "--spike", "0", "-"}, csv).status == 2);
+}

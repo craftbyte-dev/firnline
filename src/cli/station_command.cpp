@@ -10,8 +10,12 @@ namespace firn::cli {
 int station_command(Args& args, Streams& io) {
     WeatherOptions options;
     options.drift_wind = args.number("drift-wind").value_or(options.drift_wind);
-    Format format = take_format(args, {Format::csv});
+    Format format = take_format(args, {Format::json, Format::csv});
+    double spike = args.number("spike").value_or(10);
     auto files = args.finish(1, 1);
+    if (spike <= 0) {
+        throw UsageError("--spike must be above zero");
+    }
     if (options.drift_wind <= 0) {
         throw UsageError("--drift-wind must be above zero");
     }
@@ -20,7 +24,30 @@ int station_command(Args& args, Streams& io) {
         io.out << "the station file has no records\n";
         return 0;
     }
-    auto days = daily(records, options);
+    Despiked clean = despike(records, spike);
+    auto days = daily(clean.records, options);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object().field("records", static_cast<int>(records.size()));
+        w.field("spikes_removed", clean.removed);
+        w.key("days").begin_array();
+        for (const auto& d : days) {
+            w.begin_object().field("date", format_date(d.day * 1440)).field("hs", d.hs);
+            w.field("new_snow", d.new_snow).field("density", d.density);
+            w.field("new_water", d.new_water()).field("ta_min", d.ta_min).field("ta_max", d.ta_max);
+            w.field("wind", d.vw_mean).field("gust", d.gust_max);
+            w.field("drift_hours", d.drift_hours).field("transport", d.transport);
+            w.field("warm_hours", d.warm_hours).end_object();
+        }
+        w.end_array().key("outages").begin_array();
+        for (const auto& o : outages(records)) {
+            w.begin_object().field("from", format_time(o.from)).field("to", format_time(o.to));
+            w.end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
     Table t;
     t.column("date", Table::Align::left).column("HS").column("HN24").column("density");
     t.column("water mm").column("TA min").column("TA max").column("wind").column("gust");
@@ -57,6 +84,13 @@ int station_command(Args& args, Streams& io) {
     }
     if (warm > 0) {
         io.out << std::format("the air was above freezing for {} hours\n", fixed(warm, 0));
+    }
+    if (clean.removed > 0) {
+        io.out << std::format("took out {} snow height {} that jumped and came straight back\n",
+                              clean.removed, clean.removed == 1 ? "reading" : "readings");
+    }
+    for (const auto& o : outages(records)) {
+        io.out << std::format("no records from {} to {}\n", format_time(o.from), format_time(o.to));
     }
     if (auto storm = largest_three_days(days); storm && storm->new_snow > 0) {
         io.out << std::format("most in three days: {} cm up to {}{}\n", fixed(storm->new_snow, 0),

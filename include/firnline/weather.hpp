@@ -55,6 +55,25 @@ std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions
 /// the 3.8th power of the wind speed at 10 m over 233,847. Below the drift speed nothing moves.
 double drift_rate(double wind_m_s, double drift_wind = 7.7);
 
+/// Snow height readings that jump away from both neighbours by more than a limit and come
+/// straight back, as when something passes under the sensor, are taken out before new snow is
+/// counted. Returns the records with those readings missing, and how many were taken out.
+struct Despiked {
+    std::vector<Reading> records;
+    int removed = 0;
+};
+Despiked despike(const std::vector<Reading>& records, double limit_cm = 10);
+
+/// A stretch with no records at all, from the last record before it to the first after it.
+struct Outage {
+    Minutes from;
+    Minutes to;
+};
+
+/// The stretches where the records stop for more than three times their usual interval, which is
+/// the median time between records.
+std::vector<Outage> outages(const std::vector<Reading>& records);
+
 /// The most new snow in any run of three days in a row, as cm, with the day the run ends on.
 struct Storm {
     Minutes last_day;
