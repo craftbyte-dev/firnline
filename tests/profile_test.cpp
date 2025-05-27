@@ -149,3 +149,31 @@ TEST_CASE("tests located by depth are placed by height", "[profile]") {
     CHECK_THROWS_WITH(Profile({}, 100, {layer(100, 0)}, tests({both})),
                       "the ECTP10 failure is given both a depth and a height that do not agree");
 }
+
+TEST_CASE("a layer line reads on its own", "[layer]") {
+    auto l = Layer::parse("141 138 SHsu/FC 4-6 F- - D  buried   2 Feb");
+    CHECK(l.top == 141);
+    CHECK(l.bottom == 138);
+    CHECK(l.grain_code() == "SHsu/FC");
+    CHECK(l.size->largest == 6);
+    CHECK(l.hardness->code() == "F-");
+    CHECK_FALSE(l.density.has_value());
+    CHECK(l.wetness.is_dry());
+    CHECK(l.comment == "buried   2 Feb");
+    auto bare = Layer::parse("20 0 DH - - - -");
+    CHECK_FALSE(bare.size.has_value());
+    CHECK_FALSE(bare.hardness.has_value());
+    CHECK(bare.comment.empty());
+}
+
+TEST_CASE("a layer line that cannot be read says why", "[layer]") {
+    CHECK_THROWS_WITH(Layer::parse("20 0 DH"),
+                      "a layer needs top, bottom, grain, size, hardness, density and wetness");
+    CHECK_THROWS_WITH(Layer::parse("x 0 DH 1 F 200 D"), "top 'x' is not a number");
+    CHECK_THROWS_WITH(Layer::parse("20 0 DH 1 F 0 D"),
+                      "density must lie above 0 and at most 917 kg/m3, the density of ice");
+    CHECK_THROWS_WITH(Layer::parse("20 0 DH/FC/RG 1 F 200 D"),
+                      "a layer takes at most a primary and a secondary grain form");
+    CHECK_THROWS_WITH(Layer::parse("20 0 DH 1 F 200 Q"),
+                      Catch::Matchers::ContainsSubstring("unknown liquid water content 'Q'"));
+}

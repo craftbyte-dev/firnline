@@ -119,43 +119,7 @@ struct Reader {
     }
 
     void layer_line(std::string_view s) {
-        auto f = text::fields(s);
-        if (f.size() < 7) {
-            fail("a layer needs top, bottom, grain, size, hardness, density and wetness");
-        }
-        auto grains = text::split(f[2], '/');
-        if (grains.size() > 2) {
-            fail("a layer takes at most a primary and a secondary grain form");
-        }
-        Layer layer(rethrow([&] { return GrainForm::parse(grains[0]); }));
-        if (grains.size() == 2) {
-            layer.secondary = rethrow([&] { return GrainForm::parse(grains[1]); });
-        }
-        layer.top = number(f[0], "top");
-        layer.bottom = number(f[1], "bottom");
-        if (f[3] != "-") {
-            layer.size = rethrow([&] { return GrainSize::parse(f[3]); });
-        }
-        if (f[4] != "-") {
-            layer.hardness = rethrow([&] { return Hardness::parse(f[4]); });
-        }
-        if (f[5] != "-") {
-            double rho = number(f[5], "density");
-            if (rho <= 0 || rho > 917) {
-                fail("density must lie above 0 and at most 917 kg/m3, the density of ice");
-            }
-            layer.density = rho;
-        }
-        if (f[6] != "-") {
-            layer.wetness = rethrow([&] { return Wetness::parse(f[6]); });
-        }
-        if (f.size() > 7) {
-            // The comment keeps the observer's own spacing from its first word to its last.
-            const char* from = f[7].data();
-            const char* to = f.back().data() + f.back().size();
-            layer.comment = std::string(from, static_cast<std::size_t>(to - from));
-        }
-        layers.push_back(std::move(layer));
+        layers.push_back(rethrow([&] { return Layer::parse(s); }));
     }
 
     void temperature_line(std::string_view s) {

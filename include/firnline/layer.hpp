@@ -50,6 +50,11 @@ struct Layer {
 
     /// The grain code as written in a profile: "FC" or, with a secondary form, "FC/DH".
     std::string grain_code() const;
+
+    /// Reads a layer line of a pit file: top, bottom, grain, size, hardness, density and
+    /// wetness, then a comment that keeps the observer's own spacing. A '-' marks a value that
+    /// was not recorded. Throws InputError for anything it cannot use.
+    static Layer parse(std::string_view line);
 };
 
 }  // namespace firn
