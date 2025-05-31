@@ -48,6 +48,7 @@ add_library(firnline_core
   src/text.cpp
   src/thermal.cpp
   src/track.cpp
+  src/tridiagonal.cpp
   src/weather.cpp
   src/wet.cpp
   src/wetness.cpp)

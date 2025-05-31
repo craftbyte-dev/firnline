@@ -7,6 +7,7 @@
 
 #include "firnline/density.hpp"
 #include "firnline/thermal.hpp"
+#include "firnline/tridiagonal.hpp"
 
 namespace firn {
 
@@ -28,22 +29,6 @@ double density_at(const Profile& p, double height) {
         nearest = &p.layers().front();
     }
     return density_of(*nearest).kg_m3;
-}
-
-/// Solves a tridiagonal system in place by the Thomas algorithm. a is below the diagonal, b on
-/// it and c above it; d holds the right hand side and receives the solution.
-void solve_tridiagonal(std::vector<double> a, std::vector<double> b, std::vector<double> c,
-                       std::vector<double>& d) {
-    std::size_t n = d.size();
-    for (std::size_t i = 1; i < n; ++i) {
-        double m = a[i] / b[i - 1];
-        b[i] -= m * c[i - 1];
-        d[i] -= m * d[i - 1];
-    }
-    d[n - 1] /= b[n - 1];
-    for (std::size_t i = n - 1; i-- > 0;) {
-        d[i] = (d[i] - c[i] * d[i + 1]) / b[i];
-    }
 }
 
 }  // namespace
@@ -147,31 +132,31 @@ HeatRun run_heat(const Profile& profile, const SurfaceForcing& surface,
 
     auto steps = static_cast<long>(std::ceil(options.hours * 3600.0 / options.step_s));
     double dt = options.hours * 3600.0 / static_cast<double>(steps);
+    // The matrix stays the same from step to step, so it is factored once.
     std::vector<double> a(n);
-    std::vector<double> b(n);
+    std::vector<double> b(n, 1.0);
     std::vector<double> c(n);
+    std::vector<double> half_r(n);
+    for (std::size_t i = 1; i + 1 < n; ++i) {
+        double lo = k_face[i - 1] / (dz * dz);
+        double hi = k_face[i] / (dz * dz);
+        half_r[i] = 0.5 * dt / capacity[i];
+        a[i] = -half_r[i] * lo;
+        c[i] = -half_r[i] * hi;
+        b[i] = 1 + half_r[i] * (lo + hi);
+    }
+    // The first and last rows hold the ground and the surface at their temperatures.
+    const Tridiagonal system(a, b, c);
     std::vector<double> d(n);
     for (long s = 1; s <= steps; ++s) {
-        double top = surface.at(static_cast<double>(s) * dt);
         for (std::size_t i = 1; i + 1 < n; ++i) {
             double lo = k_face[i - 1] / (dz * dz);
             double hi = k_face[i] / (dz * dz);
-            double r = dt / capacity[i];
-            a[i] = -0.5 * r * lo;
-            c[i] = -0.5 * r * hi;
-            b[i] = 1 + 0.5 * r * (lo + hi);
-            d[i] = t[i] + 0.5 * r * (lo * (t[i - 1] - t[i]) + hi * (t[i + 1] - t[i]));
+            d[i] = t[i] + half_r[i] * (lo * (t[i - 1] - t[i]) + hi * (t[i + 1] - t[i]));
         }
-        // Fixed temperatures at the ground and the surface.
-        a[0] = 0;
-        b[0] = 1;
-        c[0] = 0;
         d[0] = ground;
-        a[n - 1] = 0;
-        b[n - 1] = 1;
-        c[n - 1] = 0;
-        d[n - 1] = top;
-        solve_tridiagonal(a, b, c, d);
+        d[n - 1] = surface.at(static_cast<double>(s) * dt);
+        system.solve(d);
         for (std::size_t i = 0; i < n; ++i) {
             t[i] = std::min(d[i], 0.0);
         }

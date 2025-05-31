@@ -44,6 +44,7 @@ add_executable(firnline_tests
   text_test.cpp
   thermal_test.cpp
   track_test.cpp
+  tridiagonal_test.cpp
   weather_test.cpp
   wet_test.cpp)
 target_link_libraries(firnline_tests PRIVATE firnline::cli Catch2::Catch2WithMain)
