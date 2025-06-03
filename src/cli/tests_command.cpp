@@ -1,5 +1,8 @@
+#include <algorithm>
+#include <format>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "commands.hpp"
@@ -85,6 +88,27 @@ int tests_command(Args& args, Streams& io) {
     t.print(io.out);
     if (auto w = worst(rated)) {
         io.out << "\nworst result: " << rating_name(*w) << '\n';
+    }
+    // Failures gathered by the layer they ran in, deepest last, so several tests on one weak
+    // layer read as one finding.
+    std::vector<std::pair<const Layer*, std::string>> by_layer;
+    for (const auto& r : rated) {
+        if (r.layer == nullptr || !r.test->fractured()) {
+            continue;
+        }
+        auto it = std::find_if(by_layer.begin(), by_layer.end(),
+                               [&](const auto& e) { return e.first == r.layer; });
+        if (it == by_layer.end()) {
+            by_layer.emplace_back(r.layer, r.test->code());
+        } else {
+            it->second += ", " + r.test->code();
+        }
+    }
+    std::sort(by_layer.begin(), by_layer.end(),
+              [](const auto& x, const auto& y) { return x.first->top > y.first->top; });
+    for (const auto& [layer, codes] : by_layer) {
+        io.out << std::format("failed on {} at {} cm deep: {}\n", layer->grain_code(),
+                              fixed(p.depth_of(layer->top), 0), codes);
     }
     return 0;
 }

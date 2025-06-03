@@ -86,7 +86,8 @@ TEST_CASE("the tests command rates each result and names the layer", "[cli]") {
                    "  CT14 RP     40      50  FC     good              resistant fracture\n"));
     CHECK_THAT(r.out, ContainsSubstring(
                           "  CTN          -       -  -      good              no fracture\n"));
-    CHECK_THAT(r.out, ContainsSubstring("worst result: poor\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "worst result: poor\nfailed on FC at 40 cm deep: ECTP11, CT14 RP\n"));
 }
 
 TEST_CASE("the tests command says when there are none", "[cli]") {

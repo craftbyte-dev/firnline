@@ -10,6 +10,7 @@ namespace firn::cli {
 
 int track_command(Args& args, Streams& io) {
     double tolerance = args.number("tolerance").value_or(15);
+    Format format = take_format(args, {Format::json});
     auto files = args.finish(2, 1000);
     if (tolerance <= 0) {
         throw UsageError("--tolerance must be above zero");
@@ -19,6 +20,36 @@ int track_command(Args& args, Streams& io) {
         pits.push_back(load_pit(f, io));
     }
     auto tracks = track_layers(pits, tolerance);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object().field("pits", static_cast<int>(pits.size()));
+        w.key("tracks").begin_array();
+        for (const auto& track : tracks) {
+            w.begin_object().field("complete", track.complete(pits.size()));
+            w.key("sightings").begin_array();
+            for (const auto& s : track.sightings) {
+                const Profile& p = pits[s.pit];
+                w.begin_object().field("pit", files[s.pit]).field("date", p.site().date);
+                w.field("depth", s.depth).field("height", s.layer->top);
+                w.field("grain", s.layer->grain_code());
+                w.key("lemons");
+                if (s.lemons) {
+                    w.value(*s.lemons);
+                } else {
+                    w.null();
+                }
+                w.key("failed").begin_array();
+                for (const auto* f : s.failures) {
+                    w.value(f->code());
+                }
+                w.end_array().end_object();
+            }
+            w.end_array().end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
     if (tracks.empty()) {
         io.out << "the first pit has no persistent weak layers to follow\n";
         return 0;

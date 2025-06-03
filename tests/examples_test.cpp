@@ -112,3 +112,25 @@ TEST_CASE("the station and path examples run", "[examples]") {
     auto pcm = run({"pcm", example("grand-couloir-path.csv")});
     CHECK_THAT(pcm.out, ContainsSubstring("stops "));
 }
+
+TEST_CASE("the season of pits is written as JSON", "[examples]") {
+    auto r = run({"track", "--json", example("season/2025-02-03.pit"),
+                  example("season/2025-02-12.pit"), example("season/2025-02-26.pit")});
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out, ContainsSubstring("  \"pits\": 3,\n  \"tracks\": [\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\"grain\": \"SHsu\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"complete\": true"));
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "\"failed\": [\n            \"ECTP9\",\n            \"PST 30/100 End\"\n          ]"));
+}
+
+TEST_CASE("the Combe Noire tests gather on the buried surface hoar", "[examples]") {
+    auto r = run({"tests", example("combe-noire.pit")});
+    CHECK_THAT(
+        r.out,
+        ContainsSubstring(
+            "failed on SHsu at 43 cm deep: ECTP12, CT14 SP, RB3 WB, PST 32/100 End, SF 0.62\n"));
+    CHECK_THAT(r.out, ContainsSubstring("failed on FC at 85 cm deep: CT23 RP, SF 1.45\n"));
+}

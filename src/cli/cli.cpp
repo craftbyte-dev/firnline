@@ -154,11 +154,12 @@ constexpr std::array<Command, 19> commands{{
      "  --csv    write the table as comma separated values\n",
      tests_command},
     {"track", "follow persistent weak layers through a series of pits",
-     "firnline track [--tolerance CM] PIT PIT...",
+     "firnline track [--tolerance CM] [--json] PIT PIT...",
      "Takes each layer of faceted crystals, depth hoar or surface hoar in the first pit and\n"
      "finds it again in each later pit of the series, printing how deep it lies, how its\n"
      "grains and hardness change, its lemons and the tests that failed on it.\n\n"
-     "  --tolerance CM   how far the layer's middle may move between pits; 15 by default\n",
+     "  --tolerance CM   how far the layer's middle may move between pits; 15 by default\n"
+     "  --json           write the tracks as JSON\n",
      track_command},
     {"wet", "find the liquid water in a pit and where it could stop", "firnline wet PIT",
      "Lists the wet layers with the water their wetness class stands for, how far the\n"
