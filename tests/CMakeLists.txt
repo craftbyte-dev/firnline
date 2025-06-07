@@ -19,6 +19,7 @@ add_executable(firnline_tests
   cli_terrain_test.cpp
   cli_test.cpp
   density_test.cpp
+  edges_test.cpp
   examples_test.cpp
   field_tests_test.cpp
   grain_test.cpp
