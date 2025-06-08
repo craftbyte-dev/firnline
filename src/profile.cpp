@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <initializer_list>
 
 #include "firnline/error.hpp"
 #include "firnline/text.hpp"
@@ -34,6 +35,46 @@ double parse_aspect(std::string_view s) {
                          "' is neither a compass point nor degrees from 0 to 360");
     }
     return *v == 360 ? 0 : *v;
+}
+
+namespace {
+
+std::string one_of(std::string_view s, std::initializer_list<std::string_view> codes,
+                   const char* what) {
+    std::string up = text::upper(text::trim(s));
+    for (auto c : codes) {
+        if (c == up) {
+            return up;
+        }
+    }
+    std::string list;
+    for (auto c : codes) {
+        list += (list.empty() ? "" : ", ") + std::string(c);
+    }
+    throw InputError(std::string(what) + " '" + std::string(s) + "' is not one of " + list);
+}
+
+}  // namespace
+
+std::string parse_sky(std::string_view s) {
+    return one_of(s, {"CLR", "FEW", "SCT", "BKN", "OVC", "X"}, "sky");
+}
+
+std::string parse_precipitation(std::string_view s) {
+    return one_of(s, {"NIL", "S-1", "S1", "S2", "S5", "S10", "G", "RV", "RL", "RM", "RH"},
+                  "precipitation");
+}
+
+std::string parse_wind(std::string_view s) {
+    auto f = text::fields(s);
+    if (f.empty() || f.size() > 2) {
+        throw InputError("wind is a speed class and a direction, such as M NE");
+    }
+    std::string speed = one_of(f[0], {"C", "L", "M", "S", "X"}, "wind speed");
+    if (f.size() == 1) {
+        return speed;
+    }
+    return speed + " " + std::string(compass_point(parse_aspect(f[1])));
 }
 
 std::string_view compass_point(double degrees) {

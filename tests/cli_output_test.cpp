@@ -19,8 +19,9 @@ TEST_CASE("the profile command writes JSON", "[cli]") {
     CHECK_THAT(r.out, StartsWith("{\n  \"site\": {\n    \"name\": \"Ridge test\",\n"));
     CHECK_THAT(r.out, ContainsSubstring("    \"observer\": null,\n"));
     CHECK_THAT(r.out, ContainsSubstring("    \"aspect\": 0,\n"));
-    CHECK_THAT(r.out,
-               ContainsSubstring("    \"hs\": 90,\n    \"measured\": \"from ground\"\n  },\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "    \"hs\": 90,\n    \"measured\": \"from ground\",\n    \"sky\": "
+                          "null,\n    \"precipitation\": null,\n    \"wind\": null\n  },\n"));
     CHECK_THAT(r.out, ContainsSubstring("      \"grain\": \"FC\",\n      \"secondary\": null,\n"
                                         "      \"size\": {\n        \"smallest\": 1,\n"
                                         "        \"largest\": 1.5\n      },\n"));

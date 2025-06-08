@@ -15,6 +15,12 @@ namespace firn {
 /// returns degrees clockwise from north. Throws InputError otherwise.
 double parse_aspect(std::string_view s);
 
+/// Checks a sky, precipitation or wind observation against the codes field books use and
+/// returns it in upper case. Throws InputError naming the codes it accepts.
+std::string parse_sky(std::string_view s);
+std::string parse_precipitation(std::string_view s);
+std::string parse_wind(std::string_view s);
+
 /// The sixteen point compass name of an aspect in degrees.
 std::string_view compass_point(double degrees);
 
@@ -27,6 +33,9 @@ struct Site {
     std::optional<double> aspect;           ///< degrees clockwise from north
     std::optional<double> slope;            ///< degrees from horizontal
     std::optional<double> air_temperature;  ///< degrees Celsius
+    std::string sky;                        ///< CLR, FEW, SCT, BKN, OVC or X (obscured)
+    std::string precipitation;              ///< NIL, snow S-1 to S10, graupel G or rain RV to RH
+    std::string wind;  ///< speed class C, L, M, S or X, then a compass direction
     /// Whether the observer measured down from the surface rather than up from the ground. The
     /// profile always holds heights above the ground; this only records how they were taken.
     bool measured_from_surface = false;

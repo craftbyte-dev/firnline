@@ -229,3 +229,13 @@ TEST_CASE("imperial pits may also be measured from the surface", "[reader]") {
     CHECK(p.layers()[1].bottom == 0);
     CHECK(expect_error("[site]\nunits = furlongs\n") == "line 2: units are 'metric' or 'imperial'");
 }
+
+TEST_CASE("the weather at the pit is read with the site", "[reader]") {
+    auto p = parse_pit(
+        "[site]\nsky = OVC\nprecipitation = S2\nwind = S w\n[layers]\n50 0 RG 1 1F 250 D\n");
+    CHECK(p.site().sky == "OVC");
+    CHECK(p.site().precipitation == "S2");
+    CHECK(p.site().wind == "S W");
+    CHECK(expect_error("[site]\nsky = grey\n") ==
+          "line 2: sky 'grey' is not one of CLR, FEW, SCT, BKN, OVC, X");
+}

@@ -28,6 +28,8 @@ elevation = 2380
 aspect = NE
 slope = 36
 air = -6.5
+sky = SCT
+precipitation = NIL
 hs = 120
 [layers]
 120 100 PP 1 F 80 D
@@ -107,4 +109,11 @@ TEST_CASE("a failure without a depth keeps its result", "[caaml]") {
     auto xml = caaml("[layers]\n50 0 RG 1 1F - D\n[tests]\nECTP9\n");
     CHECK_THAT(xml, ContainsSubstring("<caaml:failedOn>\n            <caaml:Results>\n"
                                       "              <caaml:testScore>ECTP9</caaml:testScore>"));
+}
+
+TEST_CASE("the weather at the pit is written with the measurements", "[caaml]") {
+    auto xml = caaml(pit);
+    CHECK_THAT(xml,
+               ContainsSubstring("<caaml:weatherCond>\n        <caaml:skyCond>SCT</caaml:skyCond>\n"
+                                 "        <caaml:precipTI>NIL</caaml:precipTI>\n"));
 }

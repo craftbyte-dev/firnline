@@ -8,6 +8,8 @@ elevation = 2380
 aspect = NE
 slope = 36
 air = -6.5
+sky = BKN
+wind = M SW
 hs = 165
 
 [layers]

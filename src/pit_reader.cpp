@@ -95,6 +95,12 @@ struct Reader {
             site.slope = v;
         } else if (key == "air") {
             site.air_temperature = number(value, "air temperature");
+        } else if (key == "sky") {
+            site.sky = rethrow([&] { return parse_sky(value); });
+        } else if (key == "precipitation") {
+            site.precipitation = rethrow([&] { return parse_precipitation(value); });
+        } else if (key == "wind") {
+            site.wind = rethrow([&] { return parse_wind(value); });
         } else if (key == "hs") {
             hs = number(value, "hs");
         } else if (key == "units") {

@@ -161,6 +161,16 @@ void write_caaml(const Profile& p, std::ostream& out) {
 
     x.open("caaml:snowProfileResultsOf");
     x.open("caaml:SnowProfileMeasurements", "dir=\"top down\"");
+    if (!s.sky.empty() || !s.precipitation.empty()) {
+        x.open("caaml:weatherCond");
+        if (!s.sky.empty()) {
+            x.leaf("caaml:skyCond", s.sky);
+        }
+        if (!s.precipitation.empty()) {
+            x.leaf("caaml:precipTI", s.precipitation);
+        }
+        x.close();
+    }
     if (s.air_temperature) {
         x.leaf("caaml:airTempPres", number(*s.air_temperature), "uom=\"degC\"");
     }

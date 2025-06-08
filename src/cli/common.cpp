@@ -50,6 +50,15 @@ std::string site_line(const Profile& p) {
         add(std::format("air {} C", fixed(*s.air_temperature, 1)));
     }
     add(std::format("snow height {} cm", fixed(p.height(), 0)));
+    if (!s.sky.empty()) {
+        add("sky " + s.sky);
+    }
+    if (!s.precipitation.empty()) {
+        add("precipitation " + s.precipitation);
+    }
+    if (!s.wind.empty()) {
+        add("wind " + s.wind);
+    }
     return out;
 }
 
@@ -82,6 +91,9 @@ void write_site(JsonWriter& w, const Profile& p) {
     w.field("elevation", s.elevation).field("aspect", s.aspect).field("slope", s.slope);
     w.field("air_temperature", s.air_temperature).field("hs", p.height());
     w.field("measured", s.measured_from_surface ? "from surface" : "from ground");
+    text_or_null("sky", s.sky);
+    text_or_null("precipitation", s.precipitation);
+    text_or_null("wind", s.wind);
     w.end_object();
 }
 

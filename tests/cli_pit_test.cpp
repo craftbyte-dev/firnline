@@ -280,3 +280,9 @@ TEST_CASE("the wet command says how much meltwater the pack could still freeze",
     CHECK_THAT(r.out, ContainsSubstring(
                           "3.8 mm of meltwater would have to refreeze before it is all at 0 C\n"));
 }
+
+TEST_CASE("the heading carries the weather at the pit", "[cli]") {
+    auto r = run({"profile", "-"},
+                 "[site]\nsky = CLR\nwind = L N\nhs = 50\n[layers]\n50 0 RG 1 1F 250 D\n");
+    CHECK_THAT(r.out, ContainsSubstring("snow height 50 cm, sky CLR, wind L N\n"));
+}

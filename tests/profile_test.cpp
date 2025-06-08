@@ -177,3 +177,17 @@ TEST_CASE("a layer line that cannot be read says why", "[layer]") {
     CHECK_THROWS_WITH(Layer::parse("20 0 DH 1 F 200 Q"),
                       Catch::Matchers::ContainsSubstring("unknown liquid water content 'Q'"));
 }
+
+TEST_CASE("sky, precipitation and wind read as field books write them", "[profile]") {
+    CHECK(firn::parse_sky("bkn") == "BKN");
+    CHECK(firn::parse_precipitation("s-1") == "S-1");
+    CHECK(firn::parse_wind("m ne") == "M NE");
+    CHECK(firn::parse_wind("S 225") == "S SW");
+    CHECK(firn::parse_wind("C") == "C");
+    CHECK_THROWS_WITH(firn::parse_sky("cloudy"),
+                      "sky 'cloudy' is not one of CLR, FEW, SCT, BKN, OVC, X");
+    CHECK_THROWS_AS(firn::parse_precipitation("S3"), firn::InputError);
+    CHECK_THROWS_AS(firn::parse_wind("gale"), firn::InputError);
+    CHECK_THROWS_AS(firn::parse_wind("M NE now"), firn::InputError);
+    CHECK_THROWS_AS(firn::parse_wind("M upslope"), firn::InputError);
+}
