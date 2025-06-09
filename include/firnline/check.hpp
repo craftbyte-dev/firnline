@@ -22,6 +22,8 @@ struct Finding {
 /// - ice hardness in snow that is not an ice or melt form;
 /// - a propagation saw column shorter than 100 cm, which the method does not allow;
 /// - a test failure with no depth, or one placed where no layer was described;
+/// - a ram step whose resistance is more than a step and a half of hand hardness from the
+///   hardness recorded for the layer it went through;
 /// - stretches of the pit that no layer describes.
 std::vector<Finding> check_profile(const Profile& profile);
 

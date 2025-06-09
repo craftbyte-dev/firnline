@@ -73,3 +73,16 @@ TEST_CASE("findings carry their height", "[check]") {
     CHECK(f[0].height == 60.0);
     CHECK(f[0].message == "no layer describes 60 to 50 cm");
 }
+
+TEST_CASE("a ram profile that disagrees with hand hardness is reported", "[check]") {
+    // Two drops from 20 cm take the tip to 10 cm through four finger snow, then five from 40 cm
+    // meet 9.81 * 40 * 5 / 4 + 19.62 = 510 N to 14 cm, pencil hard where four fingers were noted.
+    auto m =
+        messages("[layers]\n100 90 RG 1 4F 200 D\n90 0 RG 1 4F 250 D\n[ram]\n2 20 10\n5 40 14\n");
+    REQUIRE(m.size() == 1);
+    CHECK(m[0] ==
+          "the ram reads 510 N from 10 to 14 cm deep, nearer P than the 4F recorded for the "
+          "RG layer");
+    CHECK(messages("[layers]\n100 90 RG 1 4F 200 D\n90 0 RG 1 P 300 D\n[ram]\n2 20 10\n5 40 14\n")
+              .empty());
+}

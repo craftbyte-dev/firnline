@@ -71,10 +71,13 @@ constexpr std::array<Command, 19> commands{{
      "  --json   write the site, layers and gaps as JSON\n"
      "  --csv    write the layer table as comma separated values\n",
      profile_command},
-    {"ram", "turn a ram penetrometer profile into resistance and hardness", "firnline ram PIT",
+    {"ram", "turn a ram penetrometer profile into resistance and hardness",
+     "firnline ram [--json] PIT",
      "Works out the ram resistance of each step of the [ram] section from the hammer and\n"
      "tube masses, the drops, the fall and the depth gained, and sets the hand hardness it\n"
-     "suggests beside the hardness recorded for the layer.\n",
+     "suggests beside the hardness recorded for the layer, marking a step that disagrees\n"
+     "with it by more than a step and a half.\n\n"
+     "  --json   write the steps as JSON\n",
      ram_command},
     {"runout", "estimate how far an avalanche path runs with the alpha-beta model",
      "firnline runout [--fit norway|A,B,SD] PATH.csv",

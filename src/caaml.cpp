@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "firnline/chart.hpp"
+#include "firnline/ram.hpp"
 
 namespace firn {
 
@@ -236,6 +237,21 @@ void write_caaml(const Profile& p, std::ostream& out) {
             x.leaf("caaml:depthTop", number(p.depth_of(l.top)));
             x.leaf("caaml:thickness", number(l.thickness()));
             x.leaf("caaml:density", number(*l.density));
+            x.close();
+        }
+        x.close();
+    }
+
+    if (p.ram() && !p.ram()->steps.empty()) {
+        x.open("caaml:hardnessProfile", "uomDepthTop=\"cm\" uomThickness=\"cm\" uomHardness=\"N\"");
+        x.open("caaml:MetaData");
+        x.leaf("caaml:methodOfMeas", "Ram Sonde");
+        x.close();
+        for (const auto& r : ram_layers(*p.ram())) {
+            x.open("caaml:Layer");
+            x.leaf("caaml:depthTop", number(r.top_depth));
+            x.leaf("caaml:thickness", number(r.bottom_depth - r.top_depth));
+            x.leaf("caaml:hardness", std::format("{:.0f}", r.resistance));
             x.close();
         }
         x.close();

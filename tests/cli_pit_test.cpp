@@ -286,3 +286,15 @@ TEST_CASE("the heading carries the weather at the pit", "[cli]") {
                  "[site]\nsky = CLR\nwind = L N\nhs = 50\n[layers]\n50 0 RG 1 1F 250 D\n");
     CHECK_THAT(r.out, ContainsSubstring("snow height 50 cm, sky CLR, wind L N\n"));
 }
+
+TEST_CASE("the ram command marks steps that disagree with the hardness", "[cli]") {
+    std::string pit =
+        "[layers]\n100 90 RG 1 4F 200 D\n90 0 RG 1 4F 250 D\n[ram]\n2 20 10\n5 40 14\n";
+    auto r = run({"ram", "-"}, pit);
+    CHECK_THAT(r.out, ContainsSubstring("    10  14           510  P     4F RG     disagrees\n"));
+    auto j = run({"ram", "--json", "-"}, pit);
+    CHECK_THAT(j.out, ContainsSubstring("      \"hand\": \"P\",\n      \"recorded\": \"4F\",\n"
+                                        "      \"disagrees\": true\n"));
+    auto none = run({"ram", "--json", "-"}, small_pit);
+    CHECK_THAT(none.out, ContainsSubstring("  \"steps\": []\n"));
+}

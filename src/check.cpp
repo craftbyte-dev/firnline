@@ -4,6 +4,7 @@
 #include <format>
 
 #include "firnline/density.hpp"
+#include "firnline/ram.hpp"
 #include "firnline/thermal.hpp"
 
 namespace firn {
@@ -71,6 +72,24 @@ std::vector<Finding> check_profile(const Profile& profile) {
             out.push_back({t.height, std::format("the {} failure at {:g} cm lies where no layer "
                                                  "was described",
                                                  t.code(), *t.height)});
+        }
+    }
+    if (profile.ram()) {
+        for (const auto& r : ram_layers(*profile.ram())) {
+            double middle = profile.height() - (r.top_depth + r.bottom_depth) / 2;
+            const Layer* l = profile.layer_at(middle);
+            if (l == nullptr || !l->hardness) {
+                continue;
+            }
+            double ram = hardness_from_ram(r.resistance);
+            if (std::abs(ram - l->hardness->index()) > 1.5) {
+                out.push_back(
+                    {middle, std::format("the ram reads {:.0f} N from {:g} to {:g} cm deep, "
+                                         "nearer {} than the {} recorded for the {} layer",
+                                         r.resistance, r.top_depth, r.bottom_depth,
+                                         Hardness::nearest(ram).code(), l->hardness->code(),
+                                         l->grain_code())});
+            }
         }
     }
     for (const auto& g : profile.gaps()) {

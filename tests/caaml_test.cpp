@@ -117,3 +117,14 @@ TEST_CASE("the weather at the pit is written with the measurements", "[caaml]") 
                ContainsSubstring("<caaml:weatherCond>\n        <caaml:skyCond>SCT</caaml:skyCond>\n"
                                  "        <caaml:precipTI>NIL</caaml:precipTI>\n"));
 }
+
+TEST_CASE("a ram profile is written as a hardness profile in newtons", "[caaml]") {
+    auto xml = caaml("[layers]\n50 0 RG 1 1F 250 D\n[ram]\n0 0 10\n3 20 25\n");
+    CHECK_THAT(xml,
+               ContainsSubstring("<caaml:hardnessProfile uomDepthTop=\"cm\" uomThickness=\"cm\" "
+                                 "uomHardness=\"N\">"));
+    CHECK_THAT(xml, ContainsSubstring("<caaml:methodOfMeas>Ram Sonde</caaml:methodOfMeas>"));
+    CHECK_THAT(xml, ContainsSubstring("<caaml:depthTop>10</caaml:depthTop>\n"
+                                      "          <caaml:thickness>15</caaml:thickness>\n"
+                                      "          <caaml:hardness>59</caaml:hardness>"));
+}
