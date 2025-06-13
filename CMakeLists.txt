@@ -53,8 +53,11 @@ add_library(firnline_core
   src/wet.cpp
   src/wetness.cpp)
 add_library(firnline::core ALIAS firnline_core)
+configure_file(cmake/templates/version.hpp.in ${PROJECT_BINARY_DIR}/generated/firnline/version.hpp
+  @ONLY)
 target_include_directories(firnline_core PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_features(firnline_core PUBLIC cxx_std_20)
 firnline_warnings(firnline_core)
@@ -85,7 +88,6 @@ add_library(firnline_cli
   src/cli/wet_command.cpp)
 add_library(firnline::cli ALIAS firnline_cli)
 target_link_libraries(firnline_cli PUBLIC firnline::core)
-target_compile_definitions(firnline_cli PRIVATE FIRNLINE_VERSION="${PROJECT_VERSION}")
 firnline_warnings(firnline_cli)
 firnline_coverage(firnline_cli)
 
@@ -99,6 +101,8 @@ install(TARGETS firnline_core EXPORT firnlineTargets
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/firnline DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES ${PROJECT_BINARY_DIR}/generated/firnline/version.hpp
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/firnline)
 install(EXPORT firnlineTargets NAMESPACE firnline:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/firnline)
 install(FILES cmake/firnlineConfig.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/firnline)
 

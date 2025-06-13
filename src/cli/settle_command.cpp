@@ -9,6 +9,7 @@ namespace firn::cli {
 int settle_command(Args& args, Streams& io) {
     double hours = args.number("hours").value_or(24);
     auto celsius = args.number("temperature");
+    Format format = take_format(args, {Format::json});
     auto files = args.finish(1, 1);
     if (hours <= 0 || hours > 24 * 60) {
         throw UsageError("--hours must be above 0 and at most 1440");
@@ -21,6 +22,22 @@ int settle_command(Args& args, Streams& io) {
     options.hours = hours;
     options.celsius = celsius;
     Settlement s = settle(p, options);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object();
+        write_site(w, p);
+        w.field("hours", hours).field("start_height", s.start_height).field("height", s.height);
+        w.key("layers").begin_array();
+        for (const auto& l : s.layers) {
+            w.begin_object().field("grain", l.layer->grain_code());
+            w.field("top_before", l.layer->top).field("top", l.top).field("bottom", l.bottom);
+            w.field("density_before", l.start_density).field("density", l.density);
+            w.end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
 
     print_heading(p, io.out);
     Table t;

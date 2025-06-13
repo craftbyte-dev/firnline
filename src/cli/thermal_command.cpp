@@ -15,6 +15,7 @@ int thermal_command(Args& args, Streams& io) {
     double swing = args.number("swing").value_or(0);
     double hours = args.number("hours").value_or(24);
     double start = args.number("start").value_or(12);
+    Format format = take_format(args, {Format::json});
     auto files = args.finish(1, 1);
     if (swing < 0) {
         throw UsageError("--swing cannot be negative");
@@ -33,6 +34,24 @@ int thermal_command(Args& args, Streams& io) {
     HeatOptions options;
     options.hours = hours;
     HeatRun run = run_heat(p, forcing, options);
+    if (format == Format::json) {
+        JsonWriter w(io.out);
+        w.begin_object();
+        write_site(w, p);
+        w.key("surface").begin_object().field("mean", forcing.mean_c);
+        w.field("swing", forcing.swing_c).field("start_hour", forcing.start_hour).end_object();
+        w.field("hours", hours).field("start_cold_content", run.start_cold_content());
+        w.field("end_cold_content", run.end_cold_content());
+        w.key("grid").begin_array();
+        for (std::size_t i = 0; i < run.heights.size(); ++i) {
+            w.begin_object().field("height", run.heights[i]).field("start", run.start[i]);
+            w.field("end", run.end[i]).field("strongest_gradient", run.strongest_gradient[i]);
+            w.end_object();
+        }
+        w.end_array().end_object();
+        w.finish();
+        return 0;
+    }
 
     print_heading(p, io.out);
     io.out << std::format("surface {} C", fixed(forcing.mean_c, 1));

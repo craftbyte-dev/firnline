@@ -7,10 +7,7 @@
 #include "args.hpp"
 #include "commands.hpp"
 #include "firnline/error.hpp"
-
-#ifndef FIRNLINE_VERSION
-#define FIRNLINE_VERSION "unknown"
-#endif
+#include "firnline/version.hpp"
 
 namespace firn::cli {
 
@@ -88,12 +85,13 @@ constexpr std::array<Command, 19> commands{{
      "                        Norwegian fit 0.96, -1.4, 2.3 by default\n",
      runout_command},
     {"settle", "settle the layers under their own weight",
-     "firnline settle [--hours H] [--temperature C] PIT",
+     "firnline settle [--hours H] [--temperature C] [--json] PIT",
      "Thins each layer under the weight of the snow above it and by destructive\n"
      "metamorphism, keeping its mass, and prints its height, thickness and density before\n"
      "and after. New snow settles fast, old dense snow hardly at all.\n\n"
      "  --hours H         how long to settle; 24 by default\n"
-     "  --temperature C   one snow temperature for every layer; the readings by default\n",
+     "  --temperature C   one snow temperature for every layer; the readings by default\n"
+     "  --json            write the layers before and after as JSON\n",
      settle_command},
     {"size", "weigh the slab a weak layer would release and give its size",
      "firnline size --depth CM --width M --length M PIT",
@@ -140,14 +138,15 @@ constexpr std::array<Command, 19> commands{{
      "  --csv   write the table as comma separated values\n",
      temperature_command},
     {"thermal", "run heat through the pit under a cold or swinging surface",
-     "firnline thermal [--surface C] [--swing C] [--hours H] [--start HOUR] PIT",
+     "firnline thermal [--surface C] [--swing C] [--hours H] [--start HOUR] [--json] PIT",
      "Conducts heat through the layers from the measured temperatures, holding the ground\n"
      "at 0 C, and prints the temperatures at the end of the run with the strongest gradient\n"
      "each depth saw on the way. A daily swing is what grows near surface facets.\n\n"
      "  --surface C    the mean surface temperature; the air temperature of the pit by default\n"
      "  --swing C      half the daily range, coldest at 06:00; 0 by default\n"
      "  --hours H      how long to run; 24 by default\n"
-     "  --start HOUR   the clock hour the run starts at; 12 by default\n",
+     "  --start HOUR   the clock hour the run starts at; 12 by default\n"
+     "  --json         write the grid at the start and end of the run as JSON\n",
      thermal_command},
     {"tests", "rate the stability tests of a pit", "firnline tests [--json | --csv] PIT",
      "Rates each compression, extended column, rutschblock and propagation saw test as poor,\n"
@@ -204,7 +203,7 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
         return 0;
     }
     if (name == "--version") {
-        out << "firnline " << FIRNLINE_VERSION << '\n';
+        out << "firnline " << firn::version << '\n';
         return 0;
     }
     for (const auto& c : commands) {

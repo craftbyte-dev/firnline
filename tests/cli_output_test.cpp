@@ -7,6 +7,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "cli_support.hpp"
+#include "firnline/version.hpp"
 
 using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::StartsWith;
@@ -115,4 +116,24 @@ TEST_CASE("tests, lemons and skier indices are written as JSON", "[cli]") {
     auto skier = run({"skier", "--json", "-"}, pit);
     CHECK_THAT(skier.out, ContainsSubstring("  \"slope\": 33,\n  \"penetration\": 0,\n"));
     CHECK_THAT(skier.out, ContainsSubstring("\"strength_pa\": 585"));
+}
+
+TEST_CASE("settling and heat runs are written as JSON", "[cli]") {
+    auto settle = run({"settle", "--json", "--temperature", "-5", "-"}, small_pit);
+    REQUIRE(settle.status == 0);
+    CHECK_THAT(settle.out, ContainsSubstring("  \"hours\": 24,\n  \"start_height\": 90,\n"));
+    CHECK_THAT(settle.out, ContainsSubstring("\"grain\": \"PP\",\n      \"top_before\": 90,\n"));
+    std::string pit = std::string(small_pit) + "[temperatures]\n90 -4\n0 -1\n";
+    auto heat = run({"thermal", "--json", "--hours", "6", "-"}, pit);
+    REQUIRE(heat.status == 0);
+    CHECK_THAT(heat.out,
+               ContainsSubstring("  \"surface\": {\n    \"mean\": -4,\n    \"swing\": 0,\n"));
+    CHECK_THAT(heat.out, ContainsSubstring(
+                             "\"grid\": [\n    {\n      \"height\": 0,\n      \"start\": -1,\n"));
+}
+
+TEST_CASE("the version comes from the project", "[cli]") {
+    auto r = run({"--version"});
+    CHECK(r.out == std::string("firnline ") + firn::version + "\n");
+    CHECK(firn::version_major == 0);
 }
