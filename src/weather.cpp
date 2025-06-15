@@ -75,6 +75,9 @@ std::vector<Day> daily(const std::vector<Reading>& records, const WeatherOptions
         Day& d = out.back();
         ++d.readings;
         if (r.hs) {
+            if (!d.first_hs) {
+                d.first_hs = r.hs;
+            }
             d.hs = r.hs;
             // Look back over this day and to the last snow height of the day before, so snow
             // that fell yesterday is never counted again today.

@@ -171,3 +171,19 @@ TEST_CASE("stretches without records are found", "[weather]") {
     CHECK(firn::format_time(gaps[0].to) == "2025-02-10 15:00");
     CHECK(firn::outages(firn::parse_station("time\n2025-02-10 06:00\n")).empty());
 }
+
+TEST_CASE("days without new snow show how far the pack settled", "[weather]") {
+    auto days = firn::daily(storm());
+    // The third day settles 0.1 cm an hour from 124.9 at midnight to 122.6 at 23:00.
+    REQUIRE(days[2].settled().has_value());
+    CHECK_THAT(*days[2].settled(), WithinAbs(2.3, 1e-9));
+    CHECK_THAT(*days[2].settlement_rate(), WithinAbs(2.3 / 124.9 * 100, 1e-9));
+    CHECK_FALSE(days[1].settled().has_value());
+    CHECK(*days[0].settled() == 0);
+}
+
+TEST_CASE("a day with a single snow height has no settlement", "[weather]") {
+    auto days = firn::daily(firn::parse_station("time,hs\n2025-02-10 06:00,100\n"));
+    CHECK_FALSE(days[0].settled().has_value());
+    CHECK_FALSE(days[0].settlement_rate().has_value());
+}

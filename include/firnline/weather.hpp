@@ -33,9 +33,28 @@ struct Day {
     std::optional<double> vw_mean;
     std::optional<double> vw_max;
     std::optional<double> gust_max;
-    double drift_hours = 0;  ///< hours with the wind at or above the drift speed
-    double transport = 0;    ///< snow the wind could carry over each metre of a ridge, kg/m
-    double warm_hours = 0;   ///< hours with the air above freezing
+    double drift_hours = 0;          ///< hours with the wind at or above the drift speed
+    double transport = 0;            ///< snow the wind could carry over each metre of a ridge, kg/m
+    double warm_hours = 0;           ///< hours with the air above freezing
+    std::optional<double> first_hs;  ///< the first snow height of the day, cm
+
+    /// How far the snow height fell over a day without new snow, cm: the pack settling, or
+    /// melting when the air was warm. Nothing on a day with new snow or without two heights.
+    std::optional<double> settled() const noexcept {
+        if (new_snow > 0 || !first_hs || !hs || readings < 2) {
+            return std::nullopt;
+        }
+        return *first_hs > *hs ? *first_hs - *hs : 0.0;
+    }
+
+    /// The settlement as a share of the snow height, percent per day.
+    std::optional<double> settlement_rate() const noexcept {
+        auto s = settled();
+        if (!s || !first_hs || *first_hs <= 0) {
+            return std::nullopt;
+        }
+        return *s / *first_hs * 100.0;
+    }
 
     /// The water in the new snow, mm.
     double new_water() const noexcept { return density ? new_snow * *density / 100.0 : 0; }

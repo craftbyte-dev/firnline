@@ -20,12 +20,17 @@ TEST_CASE("the station command sums each day", "[cli]") {
         "2025-02-12 06:00,131,-11,4\n";
     auto r = run({"station", "-"}, csv);
     REQUIRE(r.status == 0);
-    CHECK_THAT(r.out, ContainsSubstring("  date         HS  HN24  density  water mm  TA min  TA "
-                                        "max  wind  gust  drift h  drift kg/m  warm h\n"));
-    CHECK_THAT(r.out, ContainsSubstring("  2025-02-11  132    32       71      22.6    -8.0    "
-                                        "-7.0   9.5     -        6         487       0\n"));
-    CHECK_THAT(r.out, ContainsSubstring("  2025-02-12  131     0        -       0.0   -11.0   "
-                                        "-11.0   4.0     -        0           0       0\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  date         HS  HN24  density  water mm  TA min  TA "
+                                 "max  wind  gust  drift h  drift kg/m  warm h       settled\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  2025-02-11  132    32       71      22.6    -8.0    "
+                                 "-7.0   9.5     -        6         487       0             -\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  2025-02-12  131     0        -       0.0   -11.0   "
+                                 "-11.0   4.0     -        0           0       0             -\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("-3.0   3.0     -        0           0       0  0.0 cm, 0.0%\n"));
     CHECK_THAT(r.out, ContainsSubstring("5 records from 2025-02-10 06:00 to 2025-02-12 06:00\n"));
     CHECK_THAT(r.out, ContainsSubstring("new snow 32 cm holding 23 mm of water\n"));
     CHECK_THAT(r.out,
@@ -87,4 +92,14 @@ TEST_CASE("the station command cleans spikes, reports outages and writes JSON", 
             "      \"date\": \"2025-02-10\",\n      \"hs\": 104,\n      \"new_snow\": 4,\n"));
     CHECK_THAT(j.out, ContainsSubstring("\"from\": \"2025-02-10 09:00\""));
     CHECK(run({"station", "--spike", "0", "-"}, csv).status == 2);
+}
+
+TEST_CASE("the station command names the day the pack settled most", "[cli]") {
+    auto r = run({"station", "-"},
+                 "time,hs\n2025-02-10 06:00,100\n2025-02-10 18:00,98\n2025-02-11 06:00,98\n"
+                 "2025-02-11 18:00,95\n");
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "the pack settled most on 2025-02-11: 3.0 cm, 3.1% of its height\n"));
+    auto flat = run({"station", "-"}, "time,hs\n2025-02-10 06:00,100\n2025-02-10 18:00,100\n");
+    CHECK_FALSE(flat.out.find("settled most") != std::string::npos);
 }

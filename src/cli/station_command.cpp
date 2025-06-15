@@ -37,7 +37,8 @@ int station_command(Args& args, Streams& io) {
             w.field("new_water", d.new_water()).field("ta_min", d.ta_min).field("ta_max", d.ta_max);
             w.field("wind", d.vw_mean).field("gust", d.gust_max);
             w.field("drift_hours", d.drift_hours).field("transport", d.transport);
-            w.field("warm_hours", d.warm_hours).end_object();
+            w.field("warm_hours", d.warm_hours).field("settled", d.settled());
+            w.field("settlement_rate", d.settlement_rate()).end_object();
         }
         w.end_array().key("outages").begin_array();
         for (const auto& o : outages(records)) {
@@ -51,7 +52,7 @@ int station_command(Args& args, Streams& io) {
     Table t;
     t.column("date", Table::Align::left).column("HS").column("HN24").column("density");
     t.column("water mm").column("TA min").column("TA max").column("wind").column("gust");
-    t.column("drift h").column("drift kg/m").column("warm h");
+    t.column("drift h").column("drift kg/m").column("warm h").column("settled");
     double total = 0;
     double water = 0;
     for (const auto& d : days) {
@@ -61,7 +62,10 @@ int station_command(Args& args, Streams& io) {
                fixed_or_dash(d.density, 0), fixed(d.new_water(), 1), fixed_or_dash(d.ta_min, 1),
                fixed_or_dash(d.ta_max, 1), fixed_or_dash(d.vw_mean, 1),
                fixed_or_dash(d.gust_max, 1), fixed(d.drift_hours, 0), fixed(d.transport, 0),
-               fixed(d.warm_hours, 0)});
+               fixed(d.warm_hours, 0),
+               d.settlement_rate()
+                   ? fixed(*d.settled(), 1) + " cm, " + fixed(*d.settlement_rate(), 1) + "%"
+                   : "-"});
     }
     if (format == Format::csv) {
         t.print_csv(io.out);
@@ -84,6 +88,18 @@ int station_command(Args& args, Streams& io) {
     }
     if (warm > 0) {
         io.out << std::format("the air was above freezing for {} hours\n", fixed(warm, 0));
+    }
+    const Day* fastest = nullptr;
+    for (const auto& d : days) {
+        if (d.settlement_rate() && *d.settlement_rate() > 0 &&
+            (fastest == nullptr || *d.settlement_rate() > *fastest->settlement_rate())) {
+            fastest = &d;
+        }
+    }
+    if (fastest != nullptr) {
+        io.out << std::format("the pack settled most on {}: {} cm, {}% of its height\n",
+                              format_date(fastest->day * 1440), fixed(*fastest->settled(), 1),
+                              fixed(*fastest->settlement_rate(), 1));
     }
     if (clean.removed > 0) {
         io.out << std::format("took out {} snow height {} that jumped and came straight back\n",
