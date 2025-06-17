@@ -87,3 +87,51 @@ TEST_CASE("a pit of one layer and no tests has no rating", "[assess]") {
     CHECK_FALSE(a.rating.has_value());
     CHECK(a.reasons.empty());
 }
+
+TEST_CASE("water above a capillary barrier in an isothermal pack is poor", "[assess]") {
+    auto a = firn::assess(firn::parse_pit(R"([layers]
+100 70 RG 0.5 1F 350 W
+70 0 MF 2 P 400 M
+[temperatures]
+100 0
+0 0
+[tests]
+ECTX
+)"),
+                          30);
+    CHECK(a.rating == Rating::poor);
+    CHECK(a.wet_instability);
+    CHECK(a.reasons.back() ==
+          "the pack is isothermal and water stands above a capillary barrier 30 cm deep");
+}
+
+TEST_CASE("a deep wetting front in an isothermal pack is at best fair", "[assess]") {
+    auto a = firn::assess(firn::parse_pit(R"([layers]
+100 60 MF 1 P 380 W
+60 0 MF 1.5 P 400 M
+[temperatures]
+100 0
+0 -0.3
+[tests]
+ECTX
+)"),
+                          30);
+    CHECK(a.rating == Rating::fair);
+    CHECK(a.reasons.back() == "the pack is isothermal and wet from the surface down to 100 cm");
+}
+
+TEST_CASE("a cold pack with a wet surface raises no wet snow concern", "[assess]") {
+    auto a = firn::assess(firn::parse_pit(R"([layers]
+100 90 MF 0.5 1F 350 M
+90 0 RG 2 P 300 D
+[temperatures]
+100 0
+50 -4
+0 -1
+[tests]
+ECTX
+)"),
+                          30);
+    CHECK_FALSE(a.wet_instability);
+    CHECK(a.rating == Rating::good);
+}

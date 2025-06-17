@@ -136,4 +136,5 @@ TEST_CASE("the version comes from the project", "[cli]") {
     auto r = run({"--version"});
     CHECK(r.out == std::string("firnline ") + firn::version + "\n");
     CHECK(firn::version_major == 0);
+    CHECK(firn::version_minor == 2);
 }

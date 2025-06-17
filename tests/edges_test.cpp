@@ -59,6 +59,7 @@ TEST_CASE("a one layer pit without readings has little to weigh", "[edges]") {
     auto r = run({"stability", "--json", "-"}, "[layers]\n60 0 RG 1 1F 250 D\n");
     CHECK(r.status == 0);
     CHECK_THAT(r.out, ContainsSubstring("  \"rating\": null,\n"));
+    CHECK_THAT(r.out, ContainsSubstring("  \"wet_instability\": false,\n"));
     CHECK_THAT(r.out, ContainsSubstring("  \"weakest_interface\": null,\n"));
     CHECK_THAT(r.out, ContainsSubstring("  \"near_surface_gradient\": null,\n"));
     auto text = run({"stability", "-"}, "[layers]\n60 0 RG 1 1F 250 D\n");

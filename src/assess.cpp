@@ -5,6 +5,7 @@
 #include <format>
 
 #include "firnline/skier.hpp"
+#include "firnline/wet.hpp"
 
 namespace firn {
 
@@ -66,6 +67,27 @@ Assessment assess(const Profile& profile, double slope_degrees) {
         lower_to(a.rating, overload ? Rating::poor : Rating::fair);
         a.reasons.push_back(std::format("SK38 of {:.2f}{}", *a.lowest_sk38,
                                         overload ? ": a skier can overload the weak layer" : ""));
+    }
+    WetAnalysis wet = analyse_wetness(profile);
+    if (wet.isothermal == true) {
+        for (const auto& b : wet.barriers) {
+            if (b.wet_above) {
+                lower_to(a.rating, Rating::poor);
+                a.wet_instability = true;
+                a.reasons.push_back(
+                    std::format("the pack is isothermal and water stands above a capillary barrier "
+                                "{:g} cm deep",
+                                b.depth));
+                break;
+            }
+        }
+        if (!a.wet_instability && wet.wetting_front && *wet.wetting_front > 20) {
+            lower_to(a.rating, Rating::fair);
+            a.wet_instability = true;
+            a.reasons.push_back(
+                std::format("the pack is isothermal and wet from the surface down to {:g} cm",
+                            *wet.wetting_front));
+        }
     }
     return a;
 }

@@ -25,7 +25,8 @@ int stability_command(Args& args, Streams& io) {
         } else {
             w.null();
         }
-        w.field("propagation", a.propagation).field("lowest_sk38", a.lowest_sk38);
+        w.field("propagation", a.propagation).field("wet_instability", a.wet_instability);
+        w.field("lowest_sk38", a.lowest_sk38);
         w.key("weakest_interface");
         if (a.weakest) {
             w.begin_object().field("depth", a.weakest->depth).field("height", a.weakest->height);
