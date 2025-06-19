@@ -11,7 +11,7 @@ automatic weather station and the long profile of an avalanche path, and works o
 - temperature gradients, and heat conduction through the pack under a cold or swinging surface;
 - settlement of the layers under their own weight;
 - ram penetrometer resistance set against hand hardness;
-- liquid water, the wetting front and capillary barriers in a wet pack;
+- liquid water, the wetting front, capillary barriers and cold content in a wet pack;
 - one stability rating that weighs all of the above;
 - persistent weak layers followed through a series of pits;
 - new snow, its density and the snow the wind could carry, day by day from a station;
@@ -49,7 +49,7 @@ Every command takes `--help`. A file argument of `-` reads standard input.
 | `tests` | rate the stability tests of a pit |
 | `lemons` | count the structural lemons at every interface |
 | `skier` | work out skier stability indices at shear frame tests |
-| `stability` | weigh all the evidence of a pit into one rating |
+| `stability` | weigh all the evidence of a pit into one rating, or sum up several pits |
 | `wet` | find the liquid water in a pit and where it could stop |
 | `ram` | turn a ram penetrometer profile into resistance and hardness |
 | `size` | weigh the slab a weak layer would release and give its size |
@@ -65,6 +65,7 @@ For example:
 
 ```sh
 firnline stability examples/combe-noire.pit
+firnline stability examples/combe-noire.pit examples/lynx-ridge.pit examples/powder-basin-imperial.pit
 firnline lemons --csv examples/combe-noire.pit
 firnline thermal --surface -15 --swing 6 --hours 48 examples/lynx-ridge.pit
 firnline track examples/season/2025-02-03.pit examples/season/2025-02-12.pit examples/season/2025-02-26.pit

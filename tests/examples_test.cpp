@@ -13,6 +13,7 @@
 #include "firnline/pit_reader.hpp"
 
 using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
 using firn::testing::run;
 
 namespace {
@@ -133,4 +134,24 @@ TEST_CASE("the Combe Noire tests gather on the buried surface hoar", "[examples]
         ContainsSubstring(
             "failed on SHsu at 43 cm deep: ECTP12, CT14 SP, RB3 WB, PST 32/100 End, SF 0.62\n"));
     CHECK_THAT(r.out, ContainsSubstring("failed on FC at 85 cm deep: CT23 RP, SF 1.45\n"));
+}
+
+TEST_CASE("several pits are summed up one line each", "[examples]") {
+    auto r = run({"stability", example("combe-noire.pit"), example("lynx-ridge.pit"),
+                  example("powder-basin-imperial.pit")});
+    REQUIRE(r.status == 0);
+    CHECK_THAT(r.out,
+               StartsWith("  pit                                         rating  propagation  "
+                          "weakest            SK38  wet\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  Combe Noire study slope, 2025-02-11 10:40   poor    yes   "
+                                 "       6 lemons at 43 cm  0.46  no\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("  Lynx Ridge west shoulder, 2025-03-04 13:15  good    no    "
+                                 "       4 lemons at 75 cm     -  no\n"));
+    auto csv = run({"stability", "--csv", example("combe-noire.pit"), example("lynx-ridge.pit")});
+    CHECK_THAT(csv.out, StartsWith("pit,rating,propagation,weakest,SK38,wet\n\"Combe Noire study "
+                                   "slope, 2025-02-11 10:40\",poor,yes,"));
+    CHECK(run({"stability", "--json", example("combe-noire.pit"), example("lynx-ridge.pit")})
+              .status == 2);
 }

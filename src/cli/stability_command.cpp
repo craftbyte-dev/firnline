@@ -1,4 +1,7 @@
 #include <format>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "commands.hpp"
 #include "firnline/assess.hpp"
@@ -7,10 +10,52 @@
 
 namespace firn::cli {
 
+namespace {
+
+/// One line for each pit, for an overview of a day's or a season's pits.
+int many(const std::vector<std::string>& files, std::optional<double> given, Format format,
+         Streams& io) {
+    Table t;
+    t.column("pit", Table::Align::left).column("rating", Table::Align::left);
+    t.column("propagation", Table::Align::left).column("weakest", Table::Align::left);
+    t.column("SK38").column("wet", Table::Align::left);
+    for (const auto& file : files) {
+        Profile p = load_pit(file, io);
+        Assessment a = assess(p, slope_for(p, given));
+        std::string name = p.site().date.empty() ? file : p.site().date;
+        if (!p.site().name.empty()) {
+            name = p.site().name + ", " + name;
+        }
+        t.row({name, a.rating ? std::string(rating_name(*a.rating)) : "-",
+               a.propagation ? "yes" : "no",
+               a.weakest
+                   ? std::format("{} lemons at {} cm", a.weakest->sum(), fixed(a.weakest->depth, 0))
+                   : "-",
+               fixed_or_dash(a.lowest_sk38, 2), a.wet_instability ? "yes" : "no"});
+    }
+    if (format == Format::csv) {
+        t.print_csv(io.out);
+    } else {
+        t.print(io.out);
+    }
+    return 0;
+}
+
+}  // namespace
+
 int stability_command(Args& args, Streams& io) {
     auto given = args.number("slope");
-    Format format = take_format(args, {Format::json});
-    auto files = args.finish(1, 1);
+    Format format = take_format(args, {Format::json, Format::csv});
+    auto files = args.finish(1, 1000);
+    if (files.size() > 1) {
+        if (format == Format::json) {
+            throw UsageError("--json takes one pit; give several for a table");
+        }
+        return many(files, given, format, io);
+    }
+    if (format == Format::csv) {
+        throw UsageError("--csv is for a table of several pits");
+    }
     Profile p = load_pit(files[0], io);
     double slope = slope_for(p, given);
     Assessment a = assess(p, slope);

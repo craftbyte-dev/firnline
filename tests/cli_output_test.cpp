@@ -95,6 +95,7 @@ TEST_CASE("formats a command does not offer are refused", "[cli]") {
     CHECK(json.status == 2);
     CHECK_THAT(json.err, ContainsSubstring("--json is not offered here"));
     CHECK(run({"stability", "--csv", "-"}, small_pit).status == 2);
+    CHECK(run({"pcm", "--json", "-"}, "").status == 2);
 }
 
 TEST_CASE("tests, lemons and skier indices are written as JSON", "[cli]") {

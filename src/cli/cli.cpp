@@ -113,12 +113,14 @@ constexpr std::array<Command, 19> commands{{
      "  --json             write the indices as JSON\n",
      skier_command},
     {"stability", "weigh all the evidence of a pit into one rating",
-     "firnline stability [--slope DEG] [--json] PIT",
+     "firnline stability [--slope DEG] [--json | --csv] PIT...",
      "Puts the test ratings, the interface with the most lemons, the lowest skier\n"
-     "stability index and the near surface gradient together into one rating of poor,\n"
-     "fair or good, with each piece of evidence that set it.\n\n"
-     "  --slope DEG   the slope for the skier stability index; the pit's own by default\n"
-     "  --json        write the assessment as JSON\n",
+     "stability index, the near surface gradient and any water in an isothermal pack\n"
+     "together into one rating of poor, fair or good, with each piece of evidence that set\n"
+     "it. Given several pits it prints one line for each.\n\n"
+     "  --slope DEG   the slope for the skier stability index; each pit's own by default\n"
+     "  --json        write the assessment of one pit as JSON\n"
+     "  --csv         write the table of several pits as comma separated values\n",
      stability_command},
     {"station", "sum weather station records day by day",
      "firnline station [--drift-wind M/S] [--spike CM] [--json | --csv] RECORDS.csv",
