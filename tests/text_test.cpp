@@ -1,5 +1,7 @@
 #include "firnline/text.hpp"
 
+#include <sstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -89,4 +91,13 @@ TEST_CASE("documents split into numbered lines", "[text]") {
 
 TEST_CASE("a file that cannot be opened is an input error", "[text]") {
     CHECK_THROWS_WITH(text::read_file("no/such/file.txt"), "cannot open no/such/file.txt");
+}
+
+TEST_CASE("whole streams are read however long they are", "[text]") {
+    std::string big(20000, 'x');
+    big += "\nend";
+    std::istringstream in(big);
+    CHECK(text::read_all(in) == big);
+    std::istringstream empty;
+    CHECK(text::read_all(empty).empty());
 }

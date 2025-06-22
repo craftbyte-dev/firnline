@@ -86,3 +86,23 @@ TEST_CASE("a ram profile that disagrees with hand hardness is reported", "[check
     CHECK(messages("[layers]\n100 90 RG 1 4F 200 D\n90 0 RG 1 P 300 D\n[ram]\n2 20 10\n5 40 14\n")
               .empty());
 }
+
+TEST_CASE("a saw column shorter than the failure is deep is reported", "[check]") {
+    auto m = messages("[layers]\n200 0 RG 1 1F 250 D\n[tests]\nPST 40/110 End down 130\n");
+    REQUIRE(m.size() == 1);
+    CHECK(m[0] ==
+          "the PST 40/110 End column is shorter than the 130 cm the failure lies deep; it "
+          "should be at least as long");
+    CHECK(messages("[layers]\n200 0 RG 1 1F 250 D\n[tests]\nPST 40/140 End down 130\n").empty());
+}
+
+TEST_CASE("a temperature jump deep in the pack is reported", "[check]") {
+    // A jump of 6 C over the top 5 cm is the surface; 9 C over 5 cm at 40 cm deep is a misread.
+    auto m = messages(
+        "[layers]\n100 0 RG 1 1F 250 D\n[temperatures]\n100 -10\n95 -4\n60 -12\n"
+        "55 -3\n0 -1\n");
+    REQUIRE(m.size() == 1);
+    CHECK(m[0] ==
+          "snow temperatures change by 180 C/m between 60 and 55 cm, more than snow below "
+          "the surface can hold");
+}

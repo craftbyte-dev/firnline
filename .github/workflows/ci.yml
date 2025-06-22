@@ -33,6 +33,11 @@ jobs:
             cxx: g++-14
             type: Debug
             werror: "ON"
+          - name: gcc 14 release on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Release
+            werror: "ON"
           - name: clang 18 on ubuntu
             os: ubuntu-24.04
             cxx: clang++-18

@@ -15,8 +15,9 @@ function(firnline_warnings target)
       -Wnon-virtual-dtor
       -Wold-style-cast
       -Woverloaded-virtual
-      -Wnull-dereference
       -Wimplicit-fallthrough)
+    # -Wnull-dereference is left out: optimising builds of GCC 14 raise it on plain uses of
+    # std::vector and stream iterators, where no null pointer can occur.
     if(FIRNLINE_WARNINGS_AS_ERRORS)
       target_compile_options(${target} PRIVATE -Werror)
     endif()

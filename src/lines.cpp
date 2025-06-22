@@ -1,7 +1,7 @@
 #include "firnline/lines.hpp"
 
+#include <array>
 #include <fstream>
-#include <iterator>
 
 #include "firnline/error.hpp"
 
@@ -27,7 +27,14 @@ std::vector<Line> lines(std::string_view all) {
 }
 
 std::string read_all(std::istream& in) {
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    // Read in blocks rather than through stream iterators, which optimising builds of GCC take
+    // for a possible null dereference.
+    std::string out;
+    std::array<char, 8192> block{};
+    while (in.read(block.data(), static_cast<std::streamsize>(block.size())) || in.gcount() > 0) {
+        out.append(block.data(), static_cast<std::size_t>(in.gcount()));
+    }
+    return out;
 }
 
 std::string read_file(const std::filesystem::path& path) {

@@ -298,3 +298,14 @@ TEST_CASE("the ram command marks steps that disagree with the hardness", "[cli]"
     auto none = run({"ram", "--json", "-"}, small_pit);
     CHECK_THAT(none.out, ContainsSubstring("  \"steps\": []\n"));
 }
+
+TEST_CASE("the check command reports short saw columns and temperature jumps", "[cli]") {
+    auto r = run({"check", "-"},
+                 "[layers]\n200 0 RG 1 1F 250 D\n[temperatures]\n200 -8\n150 -6\n"
+                 "145 -0.5\n0 -1\n[tests]\nPST 40/110 End down 130\n");
+    CHECK(r.status == 3);
+    CHECK_THAT(r.out, ContainsSubstring("-: snow temperatures change by 110 C/m"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "-: the PST 40/110 End column is shorter than the 130 cm the failure"));
+    CHECK_THAT(r.out, ContainsSubstring("2 things to look at\n"));
+}

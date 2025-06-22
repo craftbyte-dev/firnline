@@ -26,6 +26,19 @@ std::vector<Finding> check_profile(const Profile& profile) {
                                                  t.celsius, t.height)});
         }
     }
+    const auto& readings = profile.temperatures();
+    for (std::size_t i = 1; i < readings.size(); ++i) {
+        const auto& a = readings[i - 1];
+        const auto& b = readings[i];
+        double per_m = std::abs(a.celsius - b.celsius) / ((a.height - b.height) / 100.0);
+        // Below the top 10 cm the pack cannot hold such a gradient; a reading is likely wrong.
+        if (profile.depth_of(a.height) >= 10 && per_m > 100) {
+            out.push_back({b.height, std::format("snow temperatures change by {:.0f} C/m between "
+                                                 "{:g} and {:g} cm, more than snow below the "
+                                                 "surface can hold",
+                                                 per_m, a.height, b.height)});
+        }
+    }
     for (const auto& l : profile.layers()) {
         if (!l.wetness.is_dry() && l.wetness.index() >= 2) {
             auto t = temperature_at(profile, l.middle());
@@ -64,6 +77,11 @@ std::vector<Finding> check_profile(const Profile& profile) {
             out.push_back({t.height, std::format("the {} column is shorter than the 100 cm a "
                                                  "propagation saw test needs",
                                                  t.code())});
+        } else if (t.kind == TestKind::propagation_saw && t.column_cm && t.height &&
+                   *t.column_cm < profile.depth_of(*t.height)) {
+            out.push_back({t.height, std::format("the {} column is shorter than the {:g} cm the "
+                                                 "failure lies deep; it should be at least as long",
+                                                 t.code(), profile.depth_of(*t.height))});
         }
         if (t.fractured() && !t.height) {
             out.push_back({std::nullopt,
