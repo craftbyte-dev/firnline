@@ -11,9 +11,11 @@ using Catch::Matchers::WithinRel;
 namespace {
 
 // 90 cm of snow: 20 cm of new snow, 18 cm of rounds, a 2 cm gap and 50 cm of facets.
-firn::Profile pit() {
-    return firn::parse_pit(
+// Kept for the whole run, since what these tests read points into it.
+const firn::Profile& pit() {
+    static const firn::Profile p = firn::parse_pit(
         "[layers]\n90 70 PP 1 F 70 D\n70 52 RG 0.5 1F 230 D\n50 0 FC 1-1.5 4F 270 D\n");
+    return p;
 }
 
 }  // namespace

@@ -64,6 +64,23 @@ jobs:
       - name: test
         run: ctest --test-dir build -C ${{ matrix.type }} --output-on-failure --parallel 4
 
+  sanitizers:
+    name: address and undefined behaviour sanitizers
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DFIRNLINE_WARNINGS_AS_ERRORS=ON -DFIRNLINE_SANITIZE=ON
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
   examples:
     name: examples
     runs-on: ubuntu-24.04

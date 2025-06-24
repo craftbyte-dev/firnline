@@ -1,7 +1,9 @@
 #include "firnline/settle.hpp"
 
 #include <cmath>
+#include <deque>
 #include <stdexcept>
+#include <utility>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -13,10 +15,17 @@ using Catch::Matchers::WithinRel;
 
 namespace {
 
-firn::Profile pit(const char* extra = "") {
+/// A settlement points into its pit, so the pits these tests settle are kept for the run.
+const firn::Profile& keep(firn::Profile p) {
+    static std::deque<firn::Profile> pits;
+    pits.push_back(std::move(p));
+    return pits.back();
+}
+
+const firn::Profile& pit(const char* extra = "") {
     std::string text = std::string("[site]\nhs = 130\n[layers]\n") +
                        "130 100 PP 1 F 80 D\n100 60 RG 0.5 1F 250 D\n55 0 FC 1 4F 300 D\n" + extra;
-    return firn::parse_pit(text);
+    return keep(firn::parse_pit(text));
 }
 
 double water(const firn::Settlement& s) {
@@ -72,8 +81,8 @@ TEST_CASE("cold snow settles more slowly", "[settle]") {
 }
 
 TEST_CASE("wet snow settles faster than dry snow", "[settle]") {
-    auto dry = firn::settle(firn::parse_pit("[layers]\n40 0 PP 1 F 90 D\n"), {24, 900, 0});
-    auto wet = firn::settle(firn::parse_pit("[layers]\n40 0 PP 1 F 90 M\n"), {24, 900, 0});
+    auto dry = firn::settle(keep(firn::parse_pit("[layers]\n40 0 PP 1 F 90 D\n")), {24, 900, 0});
+    auto wet = firn::settle(keep(firn::parse_pit("[layers]\n40 0 PP 1 F 90 M\n")), {24, 900, 0});
     CHECK(wet.drop() > dry.drop());
 }
 

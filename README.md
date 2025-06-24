@@ -32,7 +32,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 It builds with GCC 14, Clang 18, Apple Clang and MSVC 2022. `-DFIRNLINE_WARNINGS_AS_ERRORS=ON`
-turns warnings into errors and `-DFIRNLINE_ENABLE_COVERAGE=ON` builds for gcovr.
+turns warnings into errors, `-DFIRNLINE_ENABLE_COVERAGE=ON` builds for gcovr and
+`-DFIRNLINE_SANITIZE=ON` builds with the address and undefined behaviour sanitizers.
 `cmake --install build` installs the program, the `firnline_core` library and its headers.
 
 ## Commands

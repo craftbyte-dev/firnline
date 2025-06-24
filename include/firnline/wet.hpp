@@ -41,5 +41,7 @@ inline constexpr double barrier_ratio = 2.0;
 /// Looks at the liquid water in a pit: which layers are wet, the water they hold, how deep the
 /// wetting front has gone and where fine over coarse grains could stop it.
 WetAnalysis analyse_wetness(const Profile& profile);
+/// The result points into the profile, so a temporary profile is refused.
+WetAnalysis analyse_wetness(Profile&&) = delete;
 
 }  // namespace firn

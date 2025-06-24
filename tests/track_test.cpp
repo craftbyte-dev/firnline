@@ -90,5 +90,6 @@ TEST_CASE("a layer that moved too far is not matched", "[track]") {
     auto pits = season();
     auto tracks = firn::track_layers(pits, 0.5);
     CHECK(tracks[0].sightings.size() == 1);
-    CHECK(firn::track_layers({}).empty());
+    std::vector<firn::Profile> none;
+    CHECK(firn::track_layers(none).empty());
 }

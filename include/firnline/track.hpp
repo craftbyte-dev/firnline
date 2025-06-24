@@ -30,5 +30,7 @@ struct Track {
 /// tolerance; heights above the ground change slowly as the pack settles, while depths grow with
 /// every storm. A track ends at the first pit where the layer cannot be found.
 std::vector<Track> track_layers(const std::vector<Profile>& pits, double tolerance_cm = 15);
+/// The tracks point into the pits, so a temporary series is refused.
+std::vector<Track> track_layers(std::vector<Profile>&&, double = 15) = delete;
 
 }  // namespace firn

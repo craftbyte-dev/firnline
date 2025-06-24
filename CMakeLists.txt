@@ -15,6 +15,7 @@ option(FIRNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 include(cmake/Warnings.cmake)
 include(cmake/Coverage.cmake)
+include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(firnline_core
@@ -62,6 +63,7 @@ target_include_directories(firnline_core PUBLIC
 target_compile_features(firnline_core PUBLIC cxx_std_20)
 firnline_warnings(firnline_core)
 firnline_coverage(firnline_core)
+firnline_sanitize(firnline_core)
 
 add_library(firnline_cli
   src/cli/args.cpp
@@ -90,11 +92,13 @@ add_library(firnline::cli ALIAS firnline_cli)
 target_link_libraries(firnline_cli PUBLIC firnline::core)
 firnline_warnings(firnline_cli)
 firnline_coverage(firnline_cli)
+firnline_sanitize(firnline_cli)
 
 add_executable(firnline src/cli/main.cpp)
 target_link_libraries(firnline PRIVATE firnline::cli)
 firnline_warnings(firnline)
 firnline_coverage(firnline)
+firnline_sanitize(firnline)
 
 install(TARGETS firnline RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS firnline_core EXPORT firnlineTargets

@@ -1,5 +1,8 @@
 #include "firnline/wet.hpp"
 
+#include <deque>
+#include <utility>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -9,9 +12,16 @@ using Catch::Matchers::WithinAbs;
 
 namespace {
 
+/// A wet snow analysis points into its pit, so the pits these tests read are kept for the run.
+const firn::Profile& keep(firn::Profile p) {
+    static std::deque<firn::Profile> pits;
+    pits.push_back(std::move(p));
+    return pits.back();
+}
+
 // A spring pack wet through its top 40 cm, with fine rounds on coarse melt forms below.
-firn::Profile spring(const char* temperatures = "120 0\n60 -0.2\n0 0\n") {
-    return firn::parse_pit(std::string(R"([site]
+const firn::Profile& spring(const char* temperatures = "120 0\n60 -0.2\n0 0\n") {
+    return keep(firn::parse_pit(std::string(R"([site]
 hs = 120
 [layers]
 120 100 MF 1   1F 380 W
@@ -20,7 +30,7 @@ hs = 120
 60  30  MF 2   P  420 D
 30  0   FC 2   4F 300 M
 [temperatures]
-)") + temperatures);
+)") + temperatures));
 }
 
 }  // namespace
@@ -40,7 +50,7 @@ TEST_CASE("the wetting front runs down from the surface until a dry layer", "[we
     REQUIRE(a.wetting_front.has_value());
     CHECK(*a.wetting_front == 40);
     auto dry_top = firn::analyse_wetness(
-        firn::parse_pit("[layers]\n100 80 RG 1 1F 300 D\n80 0 MF 1 P 400 W\n"));
+        keep(firn::parse_pit("[layers]\n100 80 RG 1 1F 300 D\n80 0 MF 1 P 400 W\n")));
     CHECK_FALSE(dry_top.wetting_front.has_value());
     CHECK(dry_top.wet.size() == 1);
 }
@@ -62,13 +72,13 @@ TEST_CASE("fine grains on coarse ones are capillary barriers", "[wet]") {
 TEST_CASE("a pack within half a degree of freezing is isothermal", "[wet]") {
     CHECK(*firn::analyse_wetness(spring()).isothermal);
     CHECK_FALSE(*firn::analyse_wetness(spring("120 -3\n0 0\n")).isothermal);
-    CHECK_FALSE(firn::analyse_wetness(firn::parse_pit("[layers]\n50 0 RG 1 1F 300 D\n"))
+    CHECK_FALSE(firn::analyse_wetness(keep(firn::parse_pit("[layers]\n50 0 RG 1 1F 300 D\n")))
                     .isothermal.has_value());
 }
 
 TEST_CASE("layers without grain sizes or across gaps make no barrier", "[wet]") {
-    auto a = firn::analyse_wetness(
-        firn::parse_pit("[layers]\n100 80 RG - 1F 300 M\n80 50 MF 3 P 400 D\n45 0 MF 4 P 400 D\n"));
+    auto a = firn::analyse_wetness(keep(firn::parse_pit(
+        "[layers]\n100 80 RG - 1F 300 M\n80 50 MF 3 P 400 D\n45 0 MF 4 P 400 D\n")));
     CHECK(a.barriers.empty());
     CHECK(a.wetting_front == 20.0);
 }

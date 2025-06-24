@@ -59,10 +59,13 @@ struct Interface {
 /// Every interface between touching layers, from the surface down. Layers separated by a gap
 /// share no interface, since nothing says what lies between them.
 std::vector<Interface> interfaces(const Profile& profile, const LemonThresholds& limits = {});
+/// The result points into the profile, so a temporary profile is refused.
+std::vector<Interface> interfaces(Profile&&, const LemonThresholds& = {}) = delete;
 
 /// The interface with the most lemons, the shallower one on a tie, or nothing for a pit of one
 /// layer.
 std::optional<Interface> worst_interface(const Profile& profile,
                                          const LemonThresholds& limits = {});
+std::optional<Interface> worst_interface(Profile&&, const LemonThresholds& = {}) = delete;
 
 }  // namespace firn

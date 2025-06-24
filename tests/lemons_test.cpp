@@ -9,8 +9,9 @@ using firn::Lemon;
 namespace {
 
 // A slab of new snow and rounds over buried surface hoar, facets and basal depth hoar.
-firn::Profile pit() {
-    return firn::parse_pit(R"([site]
+// Kept for the whole run, since what these tests read points into it.
+const firn::Profile& pit() {
+    static const firn::Profile p = firn::parse_pit(R"([site]
 hs = 120
 [layers]
 120 95 PP   1     F  80  D
@@ -19,6 +20,7 @@ hs = 120
 68  30 FC   1-1.5 4F 250 D
 30  0  DH   2-4   1F 280 D
 )");
+    return p;
 }
 
 }  // namespace

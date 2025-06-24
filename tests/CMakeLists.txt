@@ -53,5 +53,6 @@ target_include_directories(firnline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 target_compile_definitions(firnline_tests PRIVATE FIRNLINE_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 firnline_warnings(firnline_tests)
 firnline_coverage(firnline_tests)
+firnline_sanitize(firnline_tests)
 
 catch_discover_tests(firnline_tests)

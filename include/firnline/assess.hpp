@@ -36,5 +36,7 @@ struct Assessment {
 ///
 /// The slope is used for the skier stability index.
 Assessment assess(const Profile& profile, double slope_degrees);
+/// The result points into the profile, so a temporary profile is refused.
+Assessment assess(Profile&&, double) = delete;
 
 }  // namespace firn

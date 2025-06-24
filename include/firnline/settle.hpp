@@ -46,5 +46,7 @@ struct Settlement {
 /// its density rises as it thins. Stretches no layer describes keep their thickness. Throws
 /// std::invalid_argument for a run that is not positive.
 Settlement settle(const Profile& profile, const SettleOptions& options = {});
+/// The result points into the profile, so a temporary profile is refused.
+Settlement settle(Profile&&, const SettleOptions& = {}) = delete;
 
 }  // namespace firn

@@ -1,6 +1,8 @@
 #include "firnline/assess.hpp"
 
+#include <deque>
 #include <string>
+#include <utility>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -26,8 +28,19 @@ slope = 35
 )") + tests;
 }
 
+/// An assessment points into its pit, so the pits these tests assess are kept for the run.
+const firn::Profile& keep(firn::Profile p) {
+    static std::deque<firn::Profile> pits;
+    pits.push_back(std::move(p));
+    return pits.back();
+}
+
+firn::Assessment assess_pit(const std::string& text, double slope) {
+    return firn::assess(keep(firn::parse_pit(text)), slope);
+}
+
 firn::Assessment of(const std::string& text) {
-    return firn::assess(firn::parse_pit(text), 35);
+    return assess_pit(text, 35);
 }
 
 }  // namespace
@@ -65,8 +78,7 @@ TEST_CASE("without tests structure alone rates fair or good", "[assess]") {
     auto a = of(pit(""));
     CHECK(a.rating == Rating::fair);
     CHECK(a.reasons[0] == "no tests, but the interface 50 cm deep has 6 lemons");
-    auto b =
-        firn::assess(firn::parse_pit("[layers]\n100 50 RG 1 1F 250 D\n50 0 RG 1 P 300 D\n"), 0);
+    auto b = assess_pit("[layers]\n100 50 RG 1 1F 250 D\n50 0 RG 1 P 300 D\n", 0);
     CHECK(b.rating == Rating::good);
     CHECK_THAT(b.reasons[0], ContainsSubstring("no interface has more than"));
 }
@@ -83,13 +95,13 @@ TEST_CASE("a low skier stability index lowers the rating", "[assess]") {
 }
 
 TEST_CASE("a pit of one layer and no tests has no rating", "[assess]") {
-    auto a = firn::assess(firn::parse_pit("[layers]\n100 0 RG 1 1F 250 D\n"), 30);
+    auto a = assess_pit("[layers]\n100 0 RG 1 1F 250 D\n", 30);
     CHECK_FALSE(a.rating.has_value());
     CHECK(a.reasons.empty());
 }
 
 TEST_CASE("water above a capillary barrier in an isothermal pack is poor", "[assess]") {
-    auto a = firn::assess(firn::parse_pit(R"([layers]
+    auto a = assess_pit(R"([layers]
 100 70 RG 0.5 1F 350 W
 70 0 MF 2 P 400 M
 [temperatures]
@@ -97,8 +109,8 @@ TEST_CASE("water above a capillary barrier in an isothermal pack is poor", "[ass
 0 0
 [tests]
 ECTX
-)"),
-                          30);
+)",
+                        30);
     CHECK(a.rating == Rating::poor);
     CHECK(a.wet_instability);
     CHECK(a.reasons.back() ==
@@ -106,7 +118,7 @@ ECTX
 }
 
 TEST_CASE("a deep wetting front in an isothermal pack is at best fair", "[assess]") {
-    auto a = firn::assess(firn::parse_pit(R"([layers]
+    auto a = assess_pit(R"([layers]
 100 60 MF 1 P 380 W
 60 0 MF 1.5 P 400 M
 [temperatures]
@@ -114,14 +126,14 @@ TEST_CASE("a deep wetting front in an isothermal pack is at best fair", "[assess
 0 -0.3
 [tests]
 ECTX
-)"),
-                          30);
+)",
+                        30);
     CHECK(a.rating == Rating::fair);
     CHECK(a.reasons.back() == "the pack is isothermal and wet from the surface down to 100 cm");
 }
 
 TEST_CASE("a cold pack with a wet surface raises no wet snow concern", "[assess]") {
-    auto a = firn::assess(firn::parse_pit(R"([layers]
+    auto a = assess_pit(R"([layers]
 100 90 MF 0.5 1F 350 M
 90 0 RG 2 P 300 D
 [temperatures]
@@ -130,8 +142,8 @@ TEST_CASE("a cold pack with a wet surface raises no wet snow concern", "[assess]
 0 -1
 [tests]
 ECTX
-)"),
-                          30);
+)",
+                        30);
     CHECK_FALSE(a.wet_instability);
     CHECK(a.rating == Rating::good);
 }

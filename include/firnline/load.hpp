@@ -37,6 +37,8 @@ struct LayerLoad {
 
 /// Every layer from the surface down with its weight and the stress at its base.
 std::vector<LayerLoad> load_table(const Profile& profile, double slope_degrees);
+/// The result points into the profile, so a temporary profile is refused.
+std::vector<LayerLoad> load_table(Profile&&, double) = delete;
 
 /// The water in the whole snowpack, mm.
 double total_swe(const Profile& profile);

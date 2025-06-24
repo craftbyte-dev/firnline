@@ -45,6 +45,8 @@ struct RatedTest {
 
 /// Every test of a pit, rated, in the order recorded.
 std::vector<RatedTest> rate_tests(const Profile& profile);
+/// The result points into the profile, so a temporary profile is refused.
+std::vector<RatedTest> rate_tests(Profile&&) = delete;
 
 /// The worst rating among the results, or nothing when none could be rated.
 std::optional<Rating> worst(const std::vector<RatedTest>& rated);
